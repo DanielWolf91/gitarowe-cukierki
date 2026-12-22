@@ -534,7 +534,7 @@
             <button data-ampstyle="wood" class="amp-sil p-1.5 rounded-md border border-white bg-white text-black" title="Boutique Wood Head">
               <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="18" rx="2"/><line x1="2" y1="15" x2="34" y2="15"/><path d="M6 3l6 12M18 3l-6 12M22 3l8 12"/></svg>
             </button>
-            <button data-ampstyle="gold" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Brit Gold Plexi">
+            <button data-ampstyle="gold" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Studio Twin">
               <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="18" rx="2"/><line x1="2" y1="14" x2="34" y2="14"/><circle cx="10" cy="17.5" r="1"/><circle cx="18" cy="17.5" r="1"/><circle cx="26" cy="17.5" r="1"/></svg>
             </button>
             <button data-ampstyle="bass" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Dark Bass Split-Band">
@@ -935,6 +935,10 @@
         document.getElementById('ampFaceplate').className = `${cfg.cls} h-14 rounded-b-md px-3 flex items-center justify-between gap-2 text-zinc-900`;
         document.getElementById('ampBadgeText').textContent = cfg.badge;
         toast(`Załadowano: ${cfg.badge}`);
+        if (typeof setLibAmpTheme === 'function') {
+          const m = { brit: 'gc800', gojira: 'hg100', clean: 'twin', bass: 'hg100' };
+          if (m[btn.dataset.p]) setLibAmpTheme(m[btn.dataset.p]);
+        }
       });
     });
 
@@ -1527,7 +1531,7 @@
     document.querySelectorAll('.amp-sil').forEach(btn => {
       btn.addEventListener('click', () => {
         const s = btn.dataset.ampstyle;
-        setLibAmpTheme(s === 'bass' ? 'hg100' : (s === 'gold' ? 'gc800' : 'gc800'));
+        setLibAmpTheme(s === 'bass' ? 'hg100' : (s === 'gold' ? 'twin' : 'gc800'));
       });
     });
 
