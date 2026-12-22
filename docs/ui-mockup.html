@@ -524,16 +524,13 @@
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           </button>
 
-          <!-- Amp Head Silhouettes -->
+          <!-- Amp selector: keep the two available library models explicit -->
           <div class="flex items-center gap-1.5">
-            <button data-ampstyle="wood" class="amp-sil p-1.5 rounded-md border border-white bg-white text-black" title="Boutique Wood Head">
-              <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="18" rx="2"/><line x1="2" y1="15" x2="34" y2="15"/><path d="M6 3l6 12M18 3l-6 12M22 3l8 12"/></svg>
+            <button data-ampstyle="gc800" class="amp-sil p-1.5 rounded-md border border-white bg-white text-black" title="GC-800 Crunch">
+              <span class="px-1 text-[10px] font-semibold">GC-800</span>
             </button>
-            <button data-ampstyle="gold" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Brit Gold Plexi">
-              <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="18" rx="2"/><line x1="2" y1="14" x2="34" y2="14"/><circle cx="10" cy="17.5" r="1"/><circle cx="18" cy="17.5" r="1"/><circle cx="26" cy="17.5" r="1"/></svg>
-            </button>
-            <button data-ampstyle="bass" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Dark Bass Split-Band">
-              <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="32" height="20" rx="2"/><rect x="6" y="6" width="24" height="6" rx="1"/><line x1="6" y1="16" x2="30" y2="16"/></svg>
+            <button data-ampstyle="hg100" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="HG-100 Stealth">
+              <span class="px-1 text-[10px] font-semibold">HG-100</span>
             </button>
           </div>
 
@@ -689,6 +686,7 @@
         <div class="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.05] border border-white/10">
           <button type="button" data-lib-amp="gc800" class="lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition bg-amber-500 text-zinc-950">GC-800 Crunch</button>
           <button type="button" data-lib-amp="hg100" class="lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition text-zinc-300 hover:text-white">HG-100 Stealth</button>
+          <button type="button" data-lib-amp="studioTwin" class="lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition text-zinc-300 hover:text-white">Studio Twin</button>
         </div>
         <div id="liveAmpHud" class="font-mono text-[11px] px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/35 text-emerald-300">
           POWER: ON · PLAY
@@ -920,15 +918,15 @@
         document.getElementById('currentPresetName').textContent = btn.querySelector('span').textContent;
         presetMenu.classList.add('hidden');
         const map = {
-          brit:   { cls: 'metal-faceplate', badge: 'GC-800' },
-          gojira: { cls: 'metal-faceplate', badge: 'WOOD X' },
-          clean:  { cls: 'gold-faceplate',  badge: 'TWIN' },
-          bass:   { cls: 'metal-faceplate', badge: 'LR4 SUB' }
+          brit:   { cls: 'metal-faceplate', ampId: 'gc800' },
+          gojira: { cls: 'metal-faceplate', ampId: 'hg100' },
+          clean:  { cls: 'gold-faceplate',  ampId: 'studioTwin' },
+          bass:   { cls: 'metal-faceplate', ampId: 'hg100' }
         };
         const cfg = map[btn.dataset.p];
         document.getElementById('ampFaceplate').className = `${cfg.cls} h-14 rounded-b-md px-3 flex items-center justify-between gap-2 text-zinc-900`;
-        document.getElementById('ampBadgeText').textContent = cfg.badge;
-        toast(`Załadowano: ${cfg.badge}`);
+        setLibAmpTheme(cfg.ampId);
+        toast(`Załadowano: ${document.getElementById('currentPresetName').textContent} · ${LIB_AMPS[cfg.ampId].name}`);
       });
     });
 
@@ -1457,6 +1455,24 @@
           standby: { x: 1092, y: 514, r: 24 },
         },
       },
+      studioTwin: {
+        name: 'Studio Twin',
+        style: 'twin',
+        accent: 'rgba(125, 211, 252, 0.95)',
+        onSrc: 'assets/studio_twin_head.png',
+        offSrc: 'assets/studio_twin_head.png',
+        knobRadius: 24,
+        switchScale: 1.0,
+        knobs: [
+          { label: 'Volume', x: 250, y: 440, val: 0.48, def: 0.5 },
+          { label: 'Treble', x: 350, y: 440, val: 0.55, def: 0.5 },
+          { label: 'Middle', x: 450, y: 440, val: 0.48, def: 0.5 },
+          { label: 'Bass', x: 550, y: 440, val: 0.52, def: 0.5 },
+          { label: 'Reverb', x: 650, y: 440, val: 0.30, def: 0.3 },
+          { label: 'Master', x: 750, y: 440, val: 0.60, def: 0.5 },
+        ],
+        switches: { power: { x: 1020, y: 440, r: 24 }, standby: { x: 1090, y: 440, r: 24 } },
+      },
     };
 
     Object.values(LIB_AMPS).forEach(amp => {
@@ -1484,7 +1500,14 @@
         const isA = b.dataset.libAmp === id;
         if (id === 'gc800' && isA) b.className = 'lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition bg-amber-500 text-zinc-950';
         else if (id === 'hg100' && isA) b.className = 'lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition bg-rose-500 text-white';
+        else if (id === 'studioTwin' && isA) b.className = 'lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition bg-sky-400 text-zinc-950';
         else b.className = 'lib-amp-btn px-3 py-1.5 rounded-lg font-semibold transition text-zinc-300 hover:text-white';
+      });
+      document.querySelectorAll('.amp-sil').forEach(b => {
+        const isActive = b.dataset.ampstyle === id;
+        b.className = `amp-sil p-1.5 rounded-md border transition ${isActive
+          ? (id === 'gc800' ? 'border-white bg-white text-black' : id === 'hg100' ? 'border-rose-400 bg-rose-500 text-white' : 'border-sky-300 bg-sky-400 text-zinc-950')
+          : 'border-white/20 text-zinc-300 hover:border-white/50'}`;
       });
       const badge = document.getElementById('ampBadgeText');
       if (badge) badge.textContent = LIB_AMPS[id].name;
@@ -1495,11 +1518,10 @@
       b.addEventListener('click', () => setLibAmpTheme(b.dataset.libAmp));
     });
 
-    // Wire silhouette buttons in cab view to switch real library amps too!
+    // Wire the explicit GC-800 / HG-100 selector to the rendered amp library.
     document.querySelectorAll('.amp-sil').forEach(btn => {
       btn.addEventListener('click', () => {
-        const s = btn.dataset.ampstyle;
-        setLibAmpTheme(s === 'bass' ? 'hg100' : (s === 'gold' ? 'gc800' : 'gc800'));
+        setLibAmpTheme(btn.dataset.ampstyle);
       });
     });
 
