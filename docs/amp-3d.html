@@ -86,8 +86,8 @@
     };
 
     const SWITCHES = {
-      power:   { x: 996,  y: 476, r: 24, label: 'Power' },
-      standby: { x: 1046, y: 476, r: 24, label: 'Standby' },
+      power:   { x: 971,  y: 476, r: 24, label: 'Power' },
+      standby: { x: 1022, y: 476, r: 24, label: 'Standby' },
     };
 
     function updateHud() {
@@ -316,33 +316,6 @@
     }
 
 
-    function drawSwitchLed(x, y, intensity, rgb) {
-      ctx.save();
-      if (intensity > 0.02) {
-        const halo = ctx.createRadialGradient(x, y, 0.5, x, y, 13);
-        halo.addColorStop(0, `rgba(${rgb}, ${(0.75 * intensity).toFixed(3)})`);
-        halo.addColorStop(0.5, `rgba(${rgb}, ${(0.28 * intensity).toFixed(3)})`);
-        halo.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
-      }
-      // Bezel
-      ctx.fillStyle = '#27272a';
-      ctx.beginPath(); ctx.arc(x, y, 4.6, 0, Math.PI * 2); ctx.fill();
-      // LED lens
-      const lens = ctx.createRadialGradient(x - 1, y - 1, 0.4, x, y, 3.4);
-      if (intensity > 0.04) {
-        lens.addColorStop(0, `rgba(255, 255, 240, ${(0.95 * intensity).toFixed(3)})`);
-        lens.addColorStop(0.55, `rgba(${rgb}, ${(0.95 * intensity).toFixed(3)})`);
-        lens.addColorStop(1, `rgba(${rgb}, ${(0.45 * intensity).toFixed(3)})`);
-      } else {
-        lens.addColorStop(0, '#52525b');
-        lens.addColorStop(1, '#18181b');
-      }
-      ctx.fillStyle = lens;
-      ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
 
     function render() {
       // Authentic slow tube warm-up / cool-down curve
@@ -371,9 +344,6 @@
 
       draw4KToggleSwitch(SWITCHES.power, state.powerAnim, state.hoveredSwitch === 'power');
       draw4KToggleSwitch(SWITCHES.standby, state.standbyAnim, state.hoveredSwitch === 'standby');
-      // Subtle glowing LED dots beside Power & Standby switches
-      drawSwitchLed(SWITCHES.power.x,   SWITCHES.power.y - 31,   state.powerAnim, '52, 211, 153');
-      drawSwitchLed(SWITCHES.standby.x, SWITCHES.standby.y - 31, state.powerAnim * state.standbyAnim, '251, 191, 36');
 
       requestAnimationFrame(render);
     }
