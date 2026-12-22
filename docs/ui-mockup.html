@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gitarowe Cukierki — Studio Amp &amp; Cab Rig</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Authentic dark studio atmosphere inspired by user's screenshots */
+    .studio-bg {
+      background:
+        radial-gradient(ellipse 70% 42% at 50% 48%, rgba(120, 72, 34, 0.22) 0%, transparent 72%),
+        linear-gradient(180deg, #090a0c 0%, #101115 62%, #181310 82%, #0c0a09 100%);
+    }
+
+    /* Wood studio acoustic slats behind amp */
+    .studio-wall {
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 18px,
+          rgba(0, 0, 0, 0.45) 18px,
+          rgba(0, 0, 0, 0.45) 36px
+        );
+    }
+
+    /* Wooden floor reflection strip */
+    .studio-floor {
+      background: linear-gradient(180deg, rgba(66, 40, 22, 0.55) 0%, rgba(28, 17, 10, 0.92) 55%, #070708 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 195, 130, 0.14);
+    }
+
+    /* Tolex / leather cabinet frame */
+    .tolex {
+      background:
+        radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(160deg, #27282c 0%, #141518 65%, #0c0c0e 100%);
+      background-size: 4px 4px, 100% 100%;
+      box-shadow:
+        0 26px 50px -18px rgba(0, 0, 0, 0.92),
+        inset 0 1px 1px rgba(255, 255, 255, 0.16),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Warm walnut boutique head */
+    .wood-head {
+      background:
+        repeating-linear-gradient(
+          8deg,
+          rgba(0,0,0,0.08) 0px,
+          rgba(0,0,0,0.08) 2px,
+          transparent 2px,
+          transparent 7px
+        ),
+        linear-gradient(145deg, #6e4e35 0%, #4b3321 55%, #2f1f14 100%);
+      box-shadow:
+        0 20px 38px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 220, 185, 0.28),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Brushed aluminum faceplate */
+    .metal-faceplate {
+      background: linear-gradient(180deg, #d7d4cb 0%, #bab5a9 52%, #9d978a 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -2px 4px rgba(0,0,0,0.35);
+    }
+    .gold-faceplate {
+      background: linear-gradient(180deg, #b89858 0%, #8f723c 55%, #6e562b 100%);
+      box-shadow: inset 0 1px 0 rgba(255,236,179,0.55), inset 0 -2px 4px rgba(0,0,0,0.45);
+    }
+
+    /* Dark metal woven grille */
+    .amp-mesh {
+      background-color: #121214;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.05) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.05) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.05) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.05) 75%);
+      background-size: 6px 6px;
+      background-position: 0 0, 0 3px, 3px -3px, -3px 0;
+    }
+
+    /* Subtle neural-style thin arc knob */
+    .ndsp-knob {
+      position: relative;
+      border-radius: 9999px;
+      background: conic-gradient(from 225deg, #f5f5f7 var(--deg, 135deg), rgba(255,255,255,0.18) 0deg);
+      padding: 2px;
+      cursor: ns-resize;
+    }
+    .ndsp-knob-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 38% 30%, #2c2d31 0%, #141517 70%, #0b0b0c 100%);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.18);
+      position: relative;
+    }
+    .ndsp-knob-pointer {
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      width: 2px;
+      height: 36%;
+      background: #f4f4f5;
+      border-radius: 2px;
+      transform-origin: 50% calc(100% + 2px);
+    }
+
+    /* Chrome faceplate miniature knob */
+    .amp-chrome-knob {
+      background: radial-gradient(circle at 35% 30%, #f4f4f5 0%, #9ca3af 55%, #374151 100%);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.85);
+    }
+
+    /* Vertical meter glow */
+    .meter-fill {
+      background: linear-gradient(180deg, #ef4444 0%, #f59e0b 24%, #e5e7eb 60%, #9ca3af 100%);
+    }
+
+    /* Draggable mic shadow */
+    .mic-node {
+      cursor: grab;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.82));
+      transition: filter 0.15s ease;
+    }
+    .mic-node:active { cursor: grabbing; }
+
+    /* Tube glow pulse */
+    .tube-filament {
+      background: radial-gradient(ellipse at 50% 60%, rgba(255,165,65,0.92) 0%, rgba(234,88,12,0.45) 45%, transparent 78%);
+      animation: tubePulse 3.6s ease-in-out infinite;
+    }
+    @keyframes tubePulse {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
+    }
+
+    /* Sleek thin range sliders inside dropdown/popovers */
+    input[type="range"].studio-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255,255,255,0.2);
+      outline: none;
+    }
+    input[type="range"].studio-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #f4f4f5;
+      border: 1px solid #09090b;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-[#090a0c] text-zinc-100 antialiased m-0 p-0 select-none">
+  <div id="shell" class="studio-bg studio-wall min-h-screen w-full flex flex-col justify-between">
+
+    <!-- ================= 1. TOP ICON BAR (Neural DSP style) ================= -->
+    <div class="w-full max-w-[1280px] mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-3">
+      <!-- Undo / Menu / Redo capsule -->
+      <div class="flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.06] border border-white/15 text-zinc-300">
+        <button class="p-1 hover:text-white transition" title="Cofnij">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button id="menuBtn" class="p-1 hover:text-white transition" title="Kalibracja dBu / AI / TONE3000">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <button class="p-1 hover:text-white transition opacity-40" title="Ponów">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+      </div>
+
+      <!-- Centered White Vector Signal-Chain Module Icons -->
+      <div class="flex items-center gap-3 sm:gap-5 text-zinc-400">
+        <button data-view="pedals" class="nav-icon relative p-1.5 hover:text-white transition" title="Kostki (Pre-FX)">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="3" width="12" height="18" rx="2"/><polyline points="8.5 11 10.5 11 11.5 8 12.5 14 13.5 11 15.5 11"/></svg>
+        </button>
+        <button data-view="amp" class="nav-icon relative p-1.5 hover:text-white transition" title="Wzmacniacz (Head)">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="18" height="10" rx="1.5"/><line x1="3" y1="13" x2="21" y2="13"/><circle cx="7" cy="15" r="0.7" fill="currentColor"/><circle cx="11" cy="15" r="0.7" fill="currentColor"/><circle cx="15" cy="15" r="0.7" fill="currentColor"/></svg>
+        </button>
+        <button data-view="cab" class="nav-icon relative p-1.5 text-white transition" title="Kolumna & Mikrofony (Dual IR)">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="active-dot absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white"></span>
+        </button>
+        <button data-view="eq" class="nav-icon relative p-1.5 hover:text-white transition" title="Korektor (EQ)">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="6" y1="5" x2="6" y2="19"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="18" y1="5" x2="18" y2="19"/><circle cx="6" cy="9" r="2" fill="#090a0c"/><circle cx="12" cy="15" r="2" fill="#090a0c"/><circle cx="18" cy="10" r="2" fill="#090a0c"/></svg>
+        </button>
+        <button data-view="fx" class="nav-icon relative p-1.5 hover:text-white transition" title="Delay & Reverb (Post-FX)">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9 7h6l-3 5-3-5zM9 17h6l-3-5-3 5z"/></svg>
+        </button>
+        <button data-view="cloud" class="nav-icon relative p-1.5 hover:text-white transition" title="TONE3000 & AI Capture">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 10h-1.26A7 7 0 1 0 9 19h9a4 4 0 0 0 0-9z"/></svg>
+        </button>
+      </div>
+
+      <!-- Right Minimal Brand Signature -->
+      <div class="hidden sm:flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-zinc-400 font-semibold">
+        <span>Gitarowe</span>
+        <span class="text-amber-400">Cukierki</span>
+      </div>
+    </div>
+
+    <!-- ================= 2. GLOBAL CONTROL STRIP ================= -->
+    <div class="w-full max-w-[1280px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06]">
+      <!-- Left: IN meter + INPUT + GATE + TRANSPOSE + STEREO/MONO -->
+      <div class="flex flex-wrap items-center gap-4 sm:gap-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-1.5 h-14 rounded-full bg-white/10 overflow-hidden flex flex-col justify-end">
+            <div id="inMeter" class="w-full meter-fill rounded-full transition-all duration-100" style="height:60%"></div>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">INPUT</span>
+            <div class="ndsp-knob w-11 h-11" data-global="input" style="--deg:135deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(0deg)"></span></div></div>
+            <span id="val-input" class="text-[11px] font-mono tabular-nums text-zinc-200">0.0 <span class="text-zinc-500">dB</span></span>
+          </div>
+        </div>
+
+        <div class="h-12 w-px bg-white/10 hidden sm:block"></div>
+
+        <div class="flex flex-col items-center gap-1">
+          <button id="gateToggle" class="flex items-center gap-1.5 text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">
+            GATE
+            <span id="gatePill" class="w-6 h-3 rounded-full bg-white/20 p-0.5 flex items-center justify-end transition"><span class="w-2 h-2 rounded-full bg-white"></span></span>
+          </button>
+          <div class="ndsp-knob w-11 h-11" data-global="gate" style="--deg:70deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-75deg)"></span></div></div>
+          <span id="val-gate" class="text-[11px] font-mono tabular-nums text-zinc-200">-60.0 <span class="text-zinc-500">dB</span></span>
+        </div>
+
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">TRANSPOSE</span>
+          <div class="ndsp-knob w-11 h-11" data-global="transpose" style="--deg:135deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(0deg)"></span></div></div>
+          <span id="val-transpose" class="text-[11px] font-mono tabular-nums text-zinc-200">0 <span class="text-zinc-500">st</span></span>
+        </div>
+
+        <div class="hidden md:flex flex-col items-center gap-1.5">
+          <span class="text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">INPUT MODE</span>
+          <button id="inputModeBtn" class="flex items-center gap-2 text-[11px] text-zinc-300">
+            <span class="w-3.5 h-7 rounded-full border border-white/35 bg-black/40 p-0.5 flex flex-col justify-end" id="inputModeSwitch">
+              <span class="w-2 h-2 rounded-full bg-white mx-auto"></span>
+            </span>
+            <span class="flex flex-col items-start leading-tight text-[10px]">
+              <span id="lblStereo" class="text-zinc-500">Stereo</span>
+              <span id="lblMono" class="text-white font-semibold">Mono</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center: Preset Browser Bar (Neural DSP exact feel) -->
+      <div class="flex flex-col gap-1 min-w-[230px] flex-1 max-w-[330px]">
+        <div class="flex items-center justify-between text-[10px] tracking-[0.12em] text-zinc-400 px-1">
+          <div class="flex items-center gap-2">
+            <button id="prevPreset" class="hover:text-white text-sm leading-none">←</button>
+            <span class="text-white/25">|</span>
+            <button id="nextPreset" class="hover:text-white text-sm leading-none">→</button>
+          </div>
+          <div class="flex items-center gap-2.5 font-semibold">
+            <button class="hover:text-white">EDIT</button>
+            <button class="hover:text-white">SAVE</button>
+            <button class="hover:text-white">SAVE AS</button>
+          </div>
+        </div>
+        <div class="relative">
+          <button id="presetTrigger" class="w-full h-9 px-3 rounded-lg bg-[#16171a] border border-white/15 hover:border-white/30 flex items-center justify-between text-xs text-zinc-100 transition">
+            <span class="flex items-center gap-2 truncate">
+              <span id="favHeart" class="text-zinc-400">♡</span>
+              <span id="currentPresetName" class="font-medium truncate">Default — Brit 800 Studio</span>
+            </span>
+            <span class="text-zinc-400 text-[10px]">▾</span>
+          </button>
+          <!-- Cascading Preset Menu -->
+          <div id="presetMenu" class="hidden absolute left-0 right-0 mt-1.5 rounded-xl bg-[#18191c] border border-white/15 shadow-2xl py-1.5 z-40 text-xs">
+            <button data-p="brit" class="preset-opt w-full px-3 py-1.5 text-left hover:bg-white/10 flex justify-between"><span>Default — Brit 800 Studio</span><span class="text-amber-400 text-[10px]">NAM A2</span></button>
+            <button data-p="gojira" class="preset-opt w-full px-3 py-1.5 text-left hover:bg-white/10 flex justify-between"><span>Modern Wood — High Gain</span><span class="text-amber-400 text-[10px]">NAM A2</span></button>
+            <button data-p="clean" class="preset-opt w-full px-3 py-1.5 text-left hover:bg-white/10 flex justify-between"><span>Studio Twin — Clean Room</span><span class="text-sky-400 text-[10px]">IR Dual</span></button>
+            <button data-p="bass" class="preset-opt w-full px-3 py-1.5 text-left hover:bg-white/10 flex justify-between"><span>Dark Sub — Bass LR4 Split</span><span class="text-emerald-400 text-[10px]">Bass</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: DOUBLER + OUTPUT + OUT meter -->
+      <div class="flex items-center gap-4 sm:gap-5">
+        <div class="hidden sm:flex flex-col items-center gap-1">
+          <button id="doublerToggle" class="flex items-center gap-1.5 text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">
+            DOUBLER
+            <span id="doublerPill" class="w-6 h-3 rounded-full bg-white/15 p-0.5 flex items-center justify-start transition"><span class="w-2 h-2 rounded-full bg-zinc-400"></span></span>
+          </button>
+          <div class="ndsp-knob w-11 h-11" data-global="doubler" style="--deg:120deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-15deg)"></span></div></div>
+          <span id="val-doubler" class="text-[11px] font-mono tabular-nums text-zinc-200">6.00 <span class="text-zinc-500">ms</span></span>
+        </div>
+
+        <div class="h-12 w-px bg-white/10 hidden sm:block"></div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">OUTPUT</span>
+            <div class="ndsp-knob w-11 h-11" data-global="output" style="--deg:135deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(0deg)"></span></div></div>
+            <span id="val-output" class="text-[11px] font-mono tabular-nums text-zinc-200">0.0 <span class="text-zinc-500">dB</span></span>
+          </div>
+          <div class="w-1.5 h-14 rounded-full bg-white/10 overflow-hidden flex flex-col justify-end">
+            <div id="outMeter" class="w-full meter-fill rounded-full transition-all duration-100" style="height:74%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 3. MAIN STAGE: CAB & DUAL IR (Flanking Mic Controls + Photorealistic Amp/Cab Stack) ================= -->
+    <main id="view-cab" class="view-panel relative flex-1 w-full max-w-[1280px] mx-auto px-4 py-3 grid grid-cols-1 lg:grid-cols-[205px_1fr_205px] items-center gap-4">
+
+      <!-- LEFT COLUMN: MIC A / CUSTOM IR DROPDOWN -->
+      <aside class="space-y-3.5 order-2 lg:order-1">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-1.5 text-zinc-400 text-xs">
+            <button id="micAPrev" class="hover:text-white">←</button>
+            <button id="micANext" class="hover:text-white">→</button>
+          </div>
+          <div class="flex items-center gap-1.5 relative">
+            <button id="micADropBtn" class="flex-1 h-8 px-2.5 rounded-md bg-[#111214] border border-white/15 hover:border-white/30 flex items-center justify-between text-xs text-zinc-100">
+              <span id="micAName" class="truncate">Dynamic 57</span>
+              <span class="text-[10px] text-zinc-400">▾</span>
+            </button>
+            <button id="micAPower" class="w-8 h-8 rounded-md bg-[#111214] border border-white/25 text-white flex items-center justify-center text-xs hover:bg-white/10" title="Włącz/Wyłącz Mikrofon A">⏻</button>
+
+            <!-- Dropdown with Internal Mics + CUSTOM IR LOAD (exact screenshot pattern!) -->
+            <div id="micADropMenu" class="hidden absolute top-9 left-0 right-0 rounded-lg bg-[#141517] border border-white/15 shadow-2xl z-30 py-1 text-xs max-h-64 overflow-y-auto">
+              <div class="px-3 py-1 text-[10px] tracking-widest text-zinc-500">INTERNAL MICS</div>
+              <button data-mic="Dynamic 57" class="mic-a-opt w-full px-3 py-1.5 text-left hover:bg-white/10">Dynamic 57</button>
+              <button data-mic="Dynamic 421" class="mic-a-opt w-full px-3 py-1.5 text-left hover:bg-white/10">Dynamic 421</button>
+              <button data-mic="Condenser 414" class="mic-a-opt w-full px-3 py-1.5 text-left hover:bg-white/10">Condenser 414</button>
+              <button data-mic="Ribbon 121" class="mic-a-opt w-full px-3 py-1.5 text-left hover:bg-white/10 text-emerald-400">Ribbon 121 ✓</button>
+              <button data-mic="Ribbon 160" class="mic-a-opt w-full px-3 py-1.5 text-left hover:bg-white/10">Ribbon 160</button>
+              <div class="border-t border-white/10 mt-1 pt-2 px-3 pb-1.5 flex items-center justify-between">
+                <span class="text-[10px] tracking-widest text-zinc-500">CUSTOM IR</span>
+                <button id="loadIrBtn" class="px-2 py-0.5 rounded bg-zinc-200 text-zinc-950 font-bold text-[10px] hover:bg-white">LOAD</button>
+              </div>
+              <div id="customIrName" class="px-3 pb-1 text-[11px] text-zinc-500 truncate">No File</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:110deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-32deg)"></span></div></div>
+            <input id="micAPosSlider" type="range" min="0" max="100" value="30" class="studio-range w-14" />
+            <span id="micAPosVal" class="text-[10px] font-mono tabular-nums">0.300</span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">POSITION</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:40deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-105deg)"></span></div></div>
+            <input id="micADistSlider" type="range" min="0" max="100" value="8" class="studio-range w-14" />
+            <span id="micADistVal" class="text-[10px] font-mono tabular-nums">0.080</span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">DISTANCE</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:160deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(15deg)"></span></div></div>
+            <span class="text-[10px] font-mono tabular-nums">0.0 <span class="text-zinc-500">dB</span></span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">MIC LEVEL</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:135deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(0deg)"></span></div></div>
+            <span class="text-[10px] font-mono tabular-nums">C</span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">PAN</span>
+          </div>
+        </div>
+
+        <button id="phaseBtnA" class="w-full py-1.5 rounded-md border border-white/15 bg-[#121316] hover:border-white/35 text-[10px] tracking-[0.15em] font-semibold flex items-center justify-center gap-2 transition">
+          PHASE <span class="text-sm leading-none">∅</span>
+        </button>
+      </aside>
+
+      <!-- CENTER STAGE: AMP HEAD + CABINET + REALISTIC MOVABLE MICS -->
+      <section class="order-1 lg:order-2 flex flex-col items-center gap-3">
+        <!-- Room Size Toggle Pill (like screenshot 1) -->
+        <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/15 text-[10px] tracking-[0.14em] text-zinc-300">
+          <span>ROOM SIZE</span>
+          <button data-room="S" class="room-btn w-5 h-5 rounded border border-white/25 hover:bg-white/15 font-bold">S</button>
+          <button data-room="M" class="room-btn w-5 h-5 rounded border border-white bg-white text-black font-bold">M</button>
+          <button data-room="L" class="room-btn w-5 h-5 rounded border border-white/25 hover:bg-white/15 font-bold">L</button>
+        </div>
+
+        <!-- THE AMP HEAD (Sitting directly on top of the cabinet!) -->
+        <div id="ampHeadBox" class="wood-head w-full max-w-[520px] rounded-xl p-2.5 border border-amber-200/15 relative">
+          <!-- Upper Geometric Metal Grille with Glowing Vacuum Tubes -->
+          <div class="relative amp-mesh h-24 rounded-t-md border border-black/80 overflow-hidden flex items-center justify-center">
+            <!-- 5 Glowing Glass Vacuum Tubes inside! -->
+            <div class="flex items-end gap-5 mb-1">
+              <div class="relative w-5 h-14 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-4 h-10 rounded-full"></div></div>
+              <div class="relative w-6 h-16 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-5 h-11 rounded-full" style="animation-delay:.5s"></div></div>
+              <div class="relative w-6 h-16 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-5 h-11 rounded-full" style="animation-delay:1.1s"></div></div>
+              <div class="relative w-6 h-16 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-5 h-11 rounded-full" style="animation-delay:1.7s"></div></div>
+              <div class="relative w-5 h-14 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-4 h-10 rounded-full" style="animation-delay:2.2s"></div></div>
+            </div>
+            <!-- Stylized geometric diagonal bars like screenshot 3 -->
+            <svg viewBox="0 0 500 96" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none opacity-80">
+              <g stroke="#7c7e83" stroke-width="5">
+                <line x1="25" y1="0" x2="95" y2="96"/>
+                <line x1="120" y1="0" x2="60" y2="96"/>
+                <line x1="185" y1="0" x2="245" y2="96"/>
+                <line x1="295" y1="0" x2="225" y2="96"/>
+                <line x1="340" y1="0" x2="405" y2="96"/>
+                <line x1="455" y1="0" x2="395" y2="96"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Brushed Metallic Faceplate with Jack Cable + Chrome Knobs + Amp Logo -->
+          <div id="ampFaceplate" class="metal-faceplate h-14 rounded-b-md px-3 flex items-center justify-between gap-2 text-zinc-900">
+            <!-- Guitar Cable Jack Plugged In! -->
+            <div class="flex items-center gap-1.5 relative">
+              <div class="w-6 h-6 rounded-full bg-zinc-800 border-2 border-zinc-400 shadow-inner flex items-center justify-center">
+                <div class="w-3 h-3 rounded-full bg-zinc-950"></div>
+              </div>
+              <span class="hidden sm:inline text-[8px] font-bold tracking-wider text-zinc-700">INPUT</span>
+            </div>
+
+            <!-- 6 Realistic Chrome Knobs -->
+            <div class="flex items-center gap-2.5 sm:gap-4" id="ampKnobsRow">
+              <div class="flex flex-col items-center gap-0.5"><span class="text-[7px] font-bold tracking-wider">GAIN</span><div class="amp-chrome-knob w-6 h-6 rounded-full relative"><span class="absolute top-0.5 left-1/2 -translate-x-1/2 w-0.5 h-2 bg-zinc-900"></span></div></div>
+              <div class="flex flex-col items-center gap-0.5"><span class="text-[7px] font-bold tracking-wider">BASS</span><div class="amp-chrome-knob w-6 h-6 rounded-full relative"><span class="absolute top-0.5 left-1/2 -translate-x-1/2 w-0.5 h-2 bg-zinc-900 rotate-12"></span></div></div>
+              <div class="flex flex-col items-center gap-0.5"><span class="text-[7px] font-bold tracking-wider">MID</span><div class="amp-chrome-knob w-6 h-6 rounded-full relative"><span class="absolute top-0.5 left-1/2 -translate-x-1/2 w-0.5 h-2 bg-zinc-900 -rotate-12"></span></div></div>
+              <div class="flex flex-col items-center gap-0.5"><span class="text-[7px] font-bold tracking-wider">TREBLE</span><div class="amp-chrome-knob w-6 h-6 rounded-full relative"><span class="absolute top-0.5 left-1/2 -translate-x-1/2 w-0.5 h-2 bg-zinc-900 rotate-45"></span></div></div>
+              <div class="flex flex-col items-center gap-0.5"><span class="text-[7px] font-bold tracking-wider">MASTER</span><div class="amp-chrome-knob w-6 h-6 rounded-full relative"><span class="absolute top-0.5 left-1/2 -translate-x-1/2 w-0.5 h-2 bg-zinc-900 rotate-[25deg]"></span></div></div>
+            </div>
+
+            <!-- Power Jewel + Boutique Badge -->
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_2px_rgba(251,191,36,0.9)]"></span>
+              <span id="ampBadgeText" class="text-xs font-black tracking-tighter text-zinc-900 border border-zinc-800/40 px-1.5 py-0.5 rounded bg-black/5">GC-800</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- THE 4x12 / 2x12 CABINET WITH REALISTIC RIBBED SPEAKER CONES & MOVABLE MICS -->
+        <div class="tolex w-full max-w-[600px] rounded-xl p-3.5 border border-white/10 relative">
+          <div class="relative rounded-lg bg-[#0d0e10] border border-black overflow-hidden">
+            <svg id="cabSvg" viewBox="0 0 560 220" class="w-full h-auto block">
+              <defs>
+                <!-- Speaker ribbed paper cone radial gradient -->
+                <radialGradient id="coneGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#050506"/>
+                  <stop offset="24%" stop-color="#1c1d20"/>
+                  <stop offset="28%" stop-color="#0a0a0c"/>
+                  <stop offset="48%" stop-color="#25272b"/>
+                  <stop offset="68%" stop-color="#17181b"/>
+                  <stop offset="86%" stop-color="#2d3035"/>
+                  <stop offset="94%" stop-color="#0e0f11"/>
+                  <stop offset="100%" stop-color="#070708"/>
+                </radialGradient>
+                <radialGradient id="dustCapGrad" cx="38%" cy="32%" r="60%">
+                  <stop offset="0%" stop-color="#3c3f45"/>
+                  <stop offset="55%" stop-color="#18191c"/>
+                  <stop offset="100%" stop-color="#09090b"/>
+                </radialGradient>
+              </defs>
+
+              <!-- Left 12-inch Speaker -->
+              <g transform="translate(155, 112)">
+                <circle r="94" fill="#18191c" stroke="#2c2e33" stroke-width="5"/>
+                <circle r="86" fill="url(#coneGrad)"/>
+                <circle r="70" fill="none" stroke="#36393f" stroke-width="1" opacity="0.5"/>
+                <circle r="58" fill="none" stroke="#36393f" stroke-width="1" opacity="0.45"/>
+                <circle r="46" fill="none" stroke="#36393f" stroke-width="1" opacity="0.45"/>
+                <circle r="29" fill="url(#dustCapGrad)"/>
+              </g>
+
+              <!-- Right 12-inch Speaker -->
+              <g transform="translate(405, 112)">
+                <circle r="94" fill="#18191c" stroke="#2c2e33" stroke-width="5"/>
+                <circle r="86" fill="url(#coneGrad)"/>
+                <circle r="70" fill="none" stroke="#36393f" stroke-width="1" opacity="0.5"/>
+                <circle r="58" fill="none" stroke="#36393f" stroke-width="1" opacity="0.45"/>
+                <circle r="46" fill="none" stroke="#36393f" stroke-width="1" opacity="0.45"/>
+                <circle r="29" fill="url(#dustCapGrad)"/>
+              </g>
+
+              <!-- Photorealistic Dynamic 57 Mic (Left Speaker - draggable!) -->
+              <g id="svgMicA" class="mic-node" transform="translate(132, 128)">
+                <rect x="-42" y="-7" width="44" height="14" rx="2" fill="#27272a" stroke="#52525b"/>
+                <rect x="2" y="-8.5" width="22" height="17" rx="2" fill="#9ca3af" stroke="#e5e7eb" stroke-width="0.6"/>
+                <line x1="7" y1="-8" x2="7" y2="8" stroke="#18181b" stroke-width="1.2"/>
+                <line x1="12" y1="-8" x2="12" y2="8" stroke="#18181b" stroke-width="1.2"/>
+                <line x1="17" y1="-8" x2="17" y2="8" stroke="#18181b" stroke-width="1.2"/>
+                <circle cx="24" cy="0" r="8" fill="#18181b" stroke="#71717a" stroke-width="1.5"/>
+                <circle cx="24" cy="0" r="2.2" fill="#f59e0b"/>
+              </g>
+
+              <!-- Photorealistic Ribbon 121 / Condenser 414 Mic (Right Speaker - draggable!) -->
+              <g id="svgMicB" class="mic-node" transform="translate(430, 122)">
+                <rect x="-13" y="8" width="26" height="46" rx="4" fill="#1f2024" stroke="#52525b"/>
+                <rect x="-15" y="-24" width="30" height="36" rx="5" fill="#27272a" stroke="#a1a1aa" stroke-width="0.9"/>
+                <rect x="-10" y="-19" width="20" height="24" rx="3" fill="#5c3a21" stroke="#c28e5c" stroke-width="0.8"/>
+                <circle cx="0" cy="-7" r="2.2" fill="#38bdf8"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bottom Mini Amp/Cab Silhouette Selector Strip (exact match to screenshot 1 & 3!) -->
+        <div class="flex items-center gap-3 pt-1">
+          <button id="linkChainBtn" class="p-1.5 rounded-md text-zinc-300 hover:text-white border border-white/20" title="Połącz wzmacniacz z kolumną">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+
+          <!-- Amp Head Silhouettes -->
+          <div class="flex items-center gap-1.5">
+            <button data-ampstyle="wood" class="amp-sil p-1.5 rounded-md border border-white bg-white text-black" title="Boutique Wood Head">
+              <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="18" rx="2"/><line x1="2" y1="15" x2="34" y2="15"/><path d="M6 3l6 12M18 3l-6 12M22 3l8 12"/></svg>
+            </button>
+            <button data-ampstyle="gold" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Brit Gold Plexi">
+              <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="18" rx="2"/><line x1="2" y1="14" x2="34" y2="14"/><circle cx="10" cy="17.5" r="1"/><circle cx="18" cy="17.5" r="1"/><circle cx="26" cy="17.5" r="1"/></svg>
+            </button>
+            <button data-ampstyle="bass" class="amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50" title="Dark Bass Split-Band">
+              <svg class="w-8 h-6" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="32" height="20" rx="2"/><rect x="6" y="6" width="24" height="6" rx="1"/><line x1="6" y1="16" x2="30" y2="16"/></svg>
+            </button>
+          </div>
+
+          <div class="h-6 w-px bg-white/15"></div>
+
+          <!-- Cab Silhouettes -->
+          <div class="flex items-center gap-1.5 text-zinc-300">
+            <span class="p-1.5 rounded-md border border-white bg-white text-black" title="Kolumna 2×12 / 4×12">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="8" cy="16" r="2.2"/><circle cx="16" cy="16" r="2.2"/></svg>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: MIC B / ROOM SEND -->
+      <aside class="space-y-3.5 order-3">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-1.5 text-zinc-400 text-xs justify-end">
+            <button class="hover:text-white">←</button>
+            <button class="hover:text-white">→</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="flex-1 h-8 px-2.5 rounded-md bg-[#111214] border border-white/15 flex items-center justify-between text-xs text-zinc-100">
+              <span class="truncate">Condenser 414</span>
+              <span class="text-[10px] text-zinc-400">▾</span>
+            </div>
+            <button class="w-8 h-8 rounded-md bg-[#111214] border border-white/25 text-white flex items-center justify-center text-xs hover:bg-white/10" title="Włącz/Wyłącz Mikrofon B">⏻</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:128deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-12deg)"></span></div></div>
+            <input id="micBPosSlider" type="range" min="0" max="100" value="36" class="studio-range w-14" />
+            <span id="micBPosVal" class="text-[10px] font-mono tabular-nums">0.355</span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">POSITION</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:20deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-125deg)"></span></div></div>
+            <input id="micBDistSlider" type="range" min="0" max="100" value="0" class="studio-range w-14" />
+            <span id="micBDistVal" class="text-[10px] font-mono tabular-nums">0.000</span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">DISTANCE</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:155deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(10deg)"></span></div></div>
+            <span class="text-[10px] font-mono tabular-nums">-2.4 <span class="text-zinc-500">dB</span></span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">MIC LEVEL</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ndsp-knob w-11 h-11" style="--deg:135deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(0deg)"></span></div></div>
+            <span class="text-[10px] font-mono tabular-nums">C</span>
+            <span class="text-[9px] tracking-[0.14em] text-zinc-400">PAN</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 flex flex-col items-center gap-1.5">
+          <div class="flex items-center gap-2 text-[10px] tracking-[0.14em] text-zinc-300 font-semibold">
+            ROOM SEND
+            <span class="w-6 h-3 rounded-full bg-white/15 p-0.5 flex items-center justify-end"><span class="w-2 h-2 rounded-full bg-white"></span></span>
+          </div>
+          <div class="ndsp-knob w-10 h-10" style="--deg:60deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-82deg)"></span></div></div>
+          <span class="text-[10px] font-mono text-zinc-300">-40.0 <span class="text-zinc-500">dB</span></span>
+        </div>
+
+        <button id="autoAlignBtn" class="w-full py-1.5 rounded-md border border-white/15 bg-[#121316] hover:border-amber-400/60 hover:text-amber-300 text-[10px] tracking-[0.15em] font-semibold transition">
+          AUTO-PHASE ∅
+        </button>
+      </aside>
+    </main>
+
+    <!-- ================= 3B. PEDALBOARD VIEW ================= -->
+    <section id="view-pedals" class="view-panel hidden flex-1 w-full max-w-[1280px] mx-auto px-4 py-5 flex flex-col justify-center gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs tracking-[0.18em] uppercase text-zinc-400 font-semibold">Pre-FX Pedalboard <span class="text-zinc-600">•</span> Kliknij przycisk nożny</div>
+        <span class="text-[11px] font-mono text-zinc-400">ADAA 1st Order • Zero-Latency DI Sidechain</span>
+      </div>
+      <div id="pedalsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Compressor -->
+        <div data-pedal="comp" class="stomp-unit rounded-2xl border border-amber-200/20 bg-gradient-to-b from-[#3d3122] via-[#261e15] to-[#16120d] p-4 flex flex-col items-center justify-between gap-4 shadow-2xl">
+          <div class="w-full flex items-center justify-between">
+            <span class="stomp-led w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_2px_rgba(251,191,36,0.85)]"></span>
+            <span class="text-[10px] tracking-widest text-amber-200/70 font-semibold">COMP 76</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 w-full text-center">
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 -rotate-12"></span></div><span class="text-[9px] tracking-wider text-zinc-300">SUSTAIN</span></div>
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-24"></span></div><span class="text-[9px] tracking-wider text-zinc-300">ATTACK</span></div>
+          </div>
+          <div class="text-center"><div class="text-sm font-bold tracking-wider text-amber-100">STUDIO COMP</div><div class="text-[10px] text-amber-200/60">FET / Optical</div></div>
+          <button class="stomp-switch w-11 h-11 rounded-full bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-600 border border-white/60 shadow-[0_4px_10px_rgba(0,0,0,0.7)] active:scale-95 transition" title="Przełącz Compressor"></button>
+        </div>
+
+        <!-- Overdrive -->
+        <div data-pedal="od" class="stomp-unit rounded-2xl border border-emerald-200/20 bg-gradient-to-b from-[#1e3a2b] via-[#13261c] to-[#0b1711] p-4 flex flex-col items-center justify-between gap-4 shadow-2xl">
+          <div class="w-full flex items-center justify-between">
+            <span class="stomp-led w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_2px_rgba(52,211,153,0.85)]"></span>
+            <span class="text-[10px] tracking-widest text-emerald-200/70 font-semibold">ADAA</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 w-full text-center">
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-45"></span></div><span class="text-[9px] tracking-wider text-zinc-300">DRIVE</span></div>
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-12"></span></div><span class="text-[9px] tracking-wider text-zinc-300">TONE</span></div>
+          </div>
+          <div class="text-center"><div class="text-sm font-bold tracking-wider text-emerald-100">GREEN DRIVE</div><div class="text-[10px] text-emerald-200/60">Overdrive / Boost</div></div>
+          <button class="stomp-switch w-11 h-11 rounded-full bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-600 border border-white/60 shadow-[0_4px_10px_rgba(0,0,0,0.7)] active:scale-95 transition" title="Przełącz Overdrive"></button>
+        </div>
+
+        <!-- Octaver / Drop -->
+        <div data-pedal="drop" class="stomp-unit rounded-2xl border border-rose-200/20 bg-gradient-to-b from-[#3d1f28] via-[#261319] to-[#160b0e] p-4 flex flex-col items-center justify-between gap-4 shadow-2xl opacity-65">
+          <div class="w-full flex items-center justify-between">
+            <span class="stomp-led w-2.5 h-2.5 rounded-full bg-zinc-600"></span>
+            <span class="text-[10px] tracking-widest text-rose-200/70 font-semibold">POLY</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 w-full text-center">
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 -rotate-45"></span></div><span class="text-[9px] tracking-wider text-zinc-300">SHIFT</span></div>
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-0"></span></div><span class="text-[9px] tracking-wider text-zinc-300">MIX</span></div>
+          </div>
+          <div class="text-center"><div class="text-sm font-bold tracking-wider text-rose-100">DROP PITCH</div><div class="text-[10px] text-rose-200/60">Octaver / -7 st</div></div>
+          <button class="stomp-switch w-11 h-11 rounded-full bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-600 border border-white/60 shadow-[0_4px_10px_rgba(0,0,0,0.7)] active:scale-95 transition" title="Przełącz Drop Pitch"></button>
+        </div>
+
+        <!-- Chorus -->
+        <div data-pedal="chorus" class="stomp-unit rounded-2xl border border-sky-200/20 bg-gradient-to-b from-[#1e2f42] via-[#121e2b] to-[#0a121a] p-4 flex flex-col items-center justify-between gap-4 shadow-2xl opacity-65">
+          <div class="w-full flex items-center justify-between">
+            <span class="stomp-led w-2.5 h-2.5 rounded-full bg-zinc-600"></span>
+            <span class="text-[10px] tracking-widest text-sky-200/70 font-semibold">STEREO</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 w-full text-center">
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 -rotate-12"></span></div><span class="text-[9px] tracking-wider text-zinc-300">RATE</span></div>
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-45"></span></div><span class="text-[9px] tracking-wider text-zinc-300">DEPTH</span></div>
+          </div>
+          <div class="text-center"><div class="text-sm font-bold tracking-wider text-sky-100">CLOUD CHORUS</div><div class="text-[10px] text-sky-200/60">Analog Dimension</div></div>
+          <button class="stomp-switch w-11 h-11 rounded-full bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-600 border border-white/60 shadow-[0_4px_10px_rgba(0,0,0,0.7)] active:scale-95 transition" title="Przełącz Chorus"></button>
+        </div>
+
+        <!-- Auto-Wah -->
+        <div data-pedal="wah" class="stomp-unit rounded-2xl border border-violet-200/20 bg-gradient-to-b from-[#2f2342] via-[#1d1629] to-[#110c19] p-4 flex flex-col items-center justify-between gap-4 shadow-2xl">
+          <div class="w-full flex items-center justify-between">
+            <span class="stomp-led w-2.5 h-2.5 rounded-full bg-violet-400 shadow-[0_0_10px_2px_rgba(167,139,250,0.85)]"></span>
+            <span class="text-[10px] tracking-widest text-violet-200/70 font-semibold">MIDI CC11</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 w-full text-center">
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-12"></span></div><span class="text-[9px] tracking-wider text-zinc-300">POS</span></div>
+            <div class="flex flex-col items-center gap-1"><div class="amp-chrome-knob w-9 h-9 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-zinc-900 rotate-30"></span></div><span class="text-[9px] tracking-wider text-zinc-300">RES</span></div>
+          </div>
+          <div class="text-center"><div class="text-sm font-bold tracking-wider text-violet-100">AUTO-WAH</div><div class="text-[10px] text-violet-200/60">Auto-Engage Pedal</div></div>
+          <button class="stomp-switch w-11 h-11 rounded-full bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-600 border border-white/60 shadow-[0_4px_10px_rgba(0,0,0,0.7)] active:scale-95 transition" title="Przełącz Auto-Wah"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3C. FULL AMP HEAD VIEW ================= -->
+    <section id="view-amp" class="view-panel hidden flex-1 w-full max-w-[1100px] mx-auto px-4 py-6 flex flex-col items-center justify-center gap-5">
+      <div class="wood-head w-full max-w-[820px] rounded-2xl p-4 border border-amber-200/20 shadow-2xl">
+        <div class="relative amp-mesh h-40 rounded-t-xl border border-black/80 overflow-hidden flex items-center justify-center">
+          <div class="flex items-end gap-10 mb-2">
+            <div class="relative w-7 h-24 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-6 h-16 rounded-full"></div></div>
+            <div class="relative w-8 h-28 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-7 h-20 rounded-full" style="animation-delay:.5s"></div></div>
+            <div class="relative w-8 h-28 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-7 h-20 rounded-full" style="animation-delay:1.1s"></div></div>
+            <div class="relative w-8 h-28 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-7 h-20 rounded-full" style="animation-delay:1.7s"></div></div>
+            <div class="relative w-7 h-24 rounded-t-full bg-gradient-to-b from-zinc-700/60 to-zinc-900 border border-white/20 flex items-center justify-center"><div class="tube-filament w-6 h-16 rounded-full" style="animation-delay:2.2s"></div></div>
+          </div>
+          <svg viewBox="0 0 800 160" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none opacity-80">
+            <g stroke="#7c7e83" stroke-width="6">
+              <line x1="60" y1="0" x2="170" y2="160"/><line x1="210" y1="0" x2="120" y2="160"/>
+              <line x1="340" y1="0" x2="430" y2="160"/><line x1="490" y1="0" x2="390" y2="160"/>
+              <line x1="590" y1="0" x2="690" y2="160"/><line x1="740" y1="0" x2="640" y2="160"/>
+            </g>
+          </svg>
+        </div>
+        <div class="metal-faceplate rounded-b-xl px-5 py-5 text-zinc-900 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-8 h-8 rounded-full bg-zinc-800 border-2 border-zinc-400 shadow-inner flex items-center justify-center"><div class="w-4 h-4 rounded-full bg-zinc-950"></div></div>
+            <span class="text-[9px] font-bold tracking-widest">INPUT</span>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-4 flex-1 max-w-[560px]">
+            <div class="flex flex-col items-center gap-1.5"><span class="text-[10px] font-bold tracking-wider">GAIN</span><div class="amp-chrome-knob w-11 h-11 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-zinc-900 rotate-45"></span></div></div>
+            <div class="flex flex-col items-center gap-1.5"><span class="text-[10px] font-bold tracking-wider">BASS</span><div class="amp-chrome-knob w-11 h-11 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-zinc-900 -rotate-12"></span></div></div>
+            <div class="flex flex-col items-center gap-1.5"><span class="text-[10px] font-bold tracking-wider">MID</span><div class="amp-chrome-knob w-11 h-11 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-zinc-900 rotate-12"></span></div></div>
+            <div class="flex flex-col items-center gap-1.5"><span class="text-[10px] font-bold tracking-wider">TREBLE</span><div class="amp-chrome-knob w-11 h-11 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-zinc-900 rotate-30"></span></div></div>
+            <div class="flex flex-col items-center gap-1.5"><span class="text-[10px] font-bold tracking-wider">PRES</span><div class="amp-chrome-knob w-11 h-11 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-zinc-900 -rotate-20"></span></div></div>
+            <div class="flex flex-col items-center gap-1.5"><span class="text-[10px] font-bold tracking-wider">MASTER</span><div class="amp-chrome-knob w-11 h-11 rounded-full relative"><span class="absolute top-1 left-1/2 -translate-x-1/2 w-0.5 h-3 bg-zinc-900 rotate-[25deg]"></span></div></div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_12px_3px_rgba(251,191,36,0.9)]"></span>
+            <span class="text-sm font-black tracking-tight border border-zinc-800/40 px-2 py-0.5 rounded bg-black/5">GC-800</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-zinc-200">NAM A1 / A2 / A2-Lite</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-zinc-200">AIDA-X (RTNeural)</span>
+        <span class="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-zinc-200">Proteus (Conditioned)</span>
+        <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200">Kalibracja dBu: +0.5 dB</span>
+      </div>
+    </section>
+
+    <!-- ================= 3D. 9-BAND GRAPHIC EQ VIEW ================= -->
+    <section id="view-eq" class="view-panel hidden flex-1 w-full max-w-[1040px] mx-auto px-4 py-5 flex flex-col justify-center gap-4">
+      <div class="rounded-2xl bg-[#121316]/95 border border-white/15 p-5 shadow-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs tracking-[0.18em] uppercase text-zinc-300 font-semibold">9-Band Studio Graphic EQ</div>
+            <div class="text-[11px] text-zinc-500">Zero-phase TPT SVF • kliknij Reset, aby wyzerować pasma</div>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <button id="eqResetBtn" class="px-3 py-1 rounded-md border border-white/20 bg-white/5 hover:bg-white/15 text-zinc-200 font-semibold">RESET</button>
+            <button id="eqBypassBtn" class="px-3 py-1 rounded-md border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 font-semibold">ACTIVE</button>
+          </div>
+        </div>
+
+        <!-- Live EQ Curve SVG -->
+        <div class="rounded-xl bg-[#0a0b0d] border border-white/10 p-3">
+          <svg id="eqCurveSvg" viewBox="0 0 600 90" class="w-full h-24">
+            <line x1="0" y1="45" x2="600" y2="45" stroke="rgba(255,255,255,0.12)" stroke-dasharray="4 4"/>
+            <path id="eqCurvePath" d="M 0 45 L 600 45" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+          </svg>
+        </div>
+
+        <!-- 9 Vertical Sliders -->
+        <div id="eqBandsContainer" class="grid grid-cols-9 gap-2 sm:gap-3 pt-2"></div>
+      </div>
+    </section>
+
+    <!-- ================= 3E. DELAY & REVERB (POST-FX) VIEW ================= -->
+    <section id="view-fx" class="view-panel hidden flex-1 w-full max-w-[1140px] mx-auto px-4 py-5 flex flex-col justify-center">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Stereo Delay Unit -->
+        <div class="rounded-2xl bg-gradient-to-b from-[#17202b] to-[#0f131a] border border-sky-200/20 p-5 shadow-2xl space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold tracking-[0.14em] text-sky-100">STEREO DELAY</div>
+              <div class="text-[11px] text-sky-200/60">Analog / Tape • MIDI Clock Sync • Spillover</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300 text-[10px] font-semibold border border-sky-400/30">SPILLOVER ON</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:100deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-35deg)"></span></div></div><span class="text-[10px] font-mono text-sky-100">28%</span><span class="text-[9px] tracking-widest text-zinc-400">MIX</span></div>
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:130deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-5deg)"></span></div></div><span class="text-[10px] font-mono text-sky-100">42%</span><span class="text-[9px] tracking-widest text-zinc-400">FEEDBACK</span></div>
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:150deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(18deg)"></span></div></div><span class="text-[10px] font-mono text-sky-100">375 ms</span><span class="text-[9px] tracking-widest text-zinc-400">TIME</span></div>
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:70deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-65deg)"></span></div></div><span class="text-[10px] font-mono text-sky-100">18%</span><span class="text-[9px] tracking-widest text-zinc-400">MOD</span></div>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <button class="px-3 py-1 rounded-md bg-sky-400/20 border border-sky-400/40 text-sky-200 font-semibold">1/4</button>
+            <button class="px-3 py-1 rounded-md bg-white/5 border border-white/15 text-zinc-300">1/8D</button>
+            <button class="px-3 py-1 rounded-md bg-white/5 border border-white/15 text-zinc-300">PING-PONG</button>
+          </div>
+        </div>
+
+        <!-- Studio Reverb Unit -->
+        <div class="rounded-2xl bg-gradient-to-b from-[#23192e] to-[#120e18] border border-violet-200/20 p-5 shadow-2xl space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold tracking-[0.14em] text-violet-100">STUDIO REVERB</div>
+              <div class="text-[11px] text-violet-200/60">Plate / Hall / Shimmer • Zero-Denormal FTZ</div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 text-[10px] font-semibold border border-emerald-400/30">ACTIVE</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:85deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-50deg)"></span></div></div><span class="text-[10px] font-mono text-violet-100">22%</span><span class="text-[9px] tracking-widest text-zinc-400">MIX</span></div>
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:165deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(32deg)"></span></div></div><span class="text-[10px] font-mono text-violet-100">2.8 s</span><span class="text-[9px] tracking-widest text-zinc-400">DECAY</span></div>
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:60deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-80deg)"></span></div></div><span class="text-[10px] font-mono text-violet-100">24 ms</span><span class="text-[9px] tracking-widest text-zinc-400">PRE-DLY</span></div>
+            <div class="flex flex-col items-center gap-1.5"><div class="ndsp-knob w-12 h-12" style="--deg:110deg"><div class="ndsp-knob-inner"><span class="ndsp-knob-pointer" style="transform:translateX(-50%) rotate(-25deg)"></span></div></div><span class="text-[10px] font-mono text-violet-100">220 Hz</span><span class="text-[9px] tracking-widest text-zinc-400">DAMP</span></div>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <button class="px-3 py-1 rounded-md bg-white/5 border border-white/15 text-zinc-300">PLATE</button>
+            <button class="px-3 py-1 rounded-md bg-violet-400/20 border border-violet-400/40 text-violet-200 font-semibold">HALL</button>
+            <button class="px-3 py-1 rounded-md bg-white/5 border border-white/15 text-zinc-300">SHIMMER</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3F. TONE3000 / AI CAPTURE / GC VAULT VIEW ================= -->
+    <section id="view-cloud" class="view-panel hidden flex-1 w-full max-w-[1180px] mx-auto px-4 py-5 flex flex-col justify-center gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- TONE3000 & Tone2Vec -->
+        <div class="lg:col-span-2 rounded-2xl bg-[#121316]/95 border border-white/15 p-5 shadow-2xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold tracking-wide text-white">TONE3000 &amp; Tone2Vec</div>
+              <div class="text-[11px] text-zinc-400">OAuth 2.0 PKCE (S256) • Otwarte formaty: NAM A2, AIDA-X, Proteus</div>
+            </div>
+            <button id="t3kSearchBtn" class="px-3.5 py-1.5 rounded-lg bg-amber-500 text-zinc-950 text-xs font-bold hover:bg-amber-400 transition">Znajdź z nagrania (Tone2Vec)</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+              <div class="flex justify-between font-semibold"><span>Brit 800 #36</span><span class="text-emerald-400 font-mono">94%</span></div>
+              <div class="text-[11px] text-zinc-400">NAM A2 • 12.0 dBu</div>
+              <button class="w-full py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-semibold">Załaduj do pieca</button>
+            </div>
+            <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+              <div class="flex justify-between font-semibold"><span>5150 Blue 6L6</span><span class="text-emerald-400 font-mono">89%</span></div>
+              <div class="text-[11px] text-zinc-400">NAM A2-Lite • Android</div>
+              <button class="w-full py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-semibold">Załaduj do pieca</button>
+            </div>
+            <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+              <div class="flex justify-between font-semibold"><span>Dark Bass B7</span><span class="text-emerald-400 font-mono">86%</span></div>
+              <div class="text-[11px] text-zinc-400">AIDA-X / Proteus</div>
+              <button class="w-full py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-semibold">Załaduj do pieca</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Capture & GC Vault -->
+        <div class="rounded-2xl bg-[#121316]/95 border border-white/15 p-5 shadow-2xl space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div>
+              <div class="text-sm font-bold tracking-wide text-white">AI Capture &amp; GC Vault</div>
+              <div class="text-[11px] text-zinc-400">Bezpieczny lokalny backup z SHA-256</div>
+            </div>
+            <div class="p-3 rounded-xl bg-black/40 border border-white/10 text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-zinc-400">Ostatni capture ESR</span><span class="text-emerald-400 font-mono font-bold">0.0038</span></div>
+              <div class="flex justify-between"><span class="text-zinc-400">Format archiwalny</span><span class="font-mono text-zinc-200">.nam A2-Lite</span></div>
+              <div class="flex justify-between"><span class="text-zinc-400">Pliki w sejfie</span><span class="font-mono text-zinc-200">24 (Offline OK)</span></div>
+            </div>
+          </div>
+          <button id="vaultCaptureBtn" class="w-full py-2 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition">
+            Sklonuj sprzęt → otwarty .nam
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. BOTTOM STATUS BAR (exact screenshot match) ================= -->
+    <footer class="studio-floor w-full border-t border-white/10">
+      <div class="w-full max-w-[1280px] mx-auto px-4 h-10 flex items-center justify-between text-[11px] tracking-[0.12em] text-zinc-300 font-medium">
+        <div class="flex items-center gap-4 overflow-x-auto whitespace-nowrap">
+          <button id="tunerBtn" class="flex items-center gap-1.5 hover:text-white transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3v6a3 3 0 0 0 6 0V3"/><path d="M12 12v9"/></svg>
+            TUNER
+          </button>
+          <span class="text-white/20">|</span>
+          <button id="midiBtn" class="flex items-center gap-1.5 hover:text-white transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="8" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/></svg>
+            MIDI
+          </button>
+          <span class="text-white/20">|</span>
+          <button id="tapBtn" class="hover:text-white transition tabular-nums">TAP &nbsp; <strong id="bpmText" class="text-white">120.0 BPM</strong></button>
+          <span class="text-white/20 hidden sm:inline">|</span>
+          <button id="metroBtn" class="hidden sm:flex items-center gap-1.5 hover:text-white transition">METRONOME ▸</button>
+          <span class="text-white/20 hidden md:inline">|</span>
+          <button id="settingsBtn" class="hidden md:flex items-center gap-1.5 hover:text-white transition">SETTINGS</button>
+        </div>
+
+        <div class="flex items-center gap-3 text-zinc-400">
+          <span id="statusToast" class="text-[11px] font-mono text-amber-300 hidden sm:inline">48 kHz · 64 spl · 1.33 ms</span>
+          <button id="tone3000Quick" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-white font-semibold tracking-wider">TONE3000</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Quick Tuner Overlay -->
+    <div id="tunerModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="w-full max-w-sm rounded-2xl bg-[#141518] border border-white/15 p-6 text-center space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between text-xs text-zinc-400">
+          <span class="tracking-widest font-semibold">STROBE TUNER</span>
+          <button id="closeTuner" class="px-2.5 py-1 rounded bg-white/10 text-white">✕</button>
+        </div>
+        <div class="text-6xl font-bold text-emerald-400 tracking-tight">E2</div>
+        <div class="text-xs font-mono text-zinc-400">82.41 Hz • +0.0 ct</div>
+        <div class="flex items-center justify-center gap-1.5 pt-2">
+          <span class="w-8 h-1 rounded bg-white/15"></span>
+          <span class="w-8 h-1 rounded bg-white/15"></span>
+          <span class="w-2.5 h-6 rounded bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]"></span>
+          <span class="w-8 h-1 rounded bg-white/15"></span>
+          <span class="w-8 h-1 rounded bg-white/15"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings / dBu Calibration Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="w-full max-w-md rounded-2xl bg-[#141518] border border-white/15 p-5 space-y-4 shadow-2xl text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Ustawienia Audio &amp; Kalibracja dBu</h3>
+          <button id="closeSettings" class="px-2.5 py-1 rounded bg-white/10 text-white">Zamknij</button>
+        </div>
+        <label class="block space-y-1.5">
+          <span class="text-zinc-400">Twój interfejs audio (automatyczna kompensacja gain-stagingu):</span>
+          <select id="ifaceSelect" class="w-full h-9 px-2.5 rounded-lg bg-black/50 border border-white/20 text-zinc-100">
+            <option value="12.5">Focusrite Scarlett 3rd Gen (+12.5 dBu)</option>
+            <option value="12.0">Focusrite Scarlett 4th Gen (+12.0 dBu)</option>
+            <option value="16.0">MOTU M2 / M4 (+16.0 dBu)</option>
+            <option value="20.2">UA Apollo Twin (+20.2 dBu)</option>
+          </select>
+        </label>
+        <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex justify-between font-mono">
+          <span class="text-zinc-400">Kompensacja przed modelem NAM A2</span>
+          <strong id="calReadout" class="text-emerald-400">+0.5 dB</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const toast = (msg) => {
+      document.getElementById('statusToast').textContent = msg;
+    };
+
+    // Preset Dropdown
+    const presetTrigger = document.getElementById('presetTrigger');
+    const presetMenu = document.getElementById('presetMenu');
+    presetTrigger.addEventListener('click', () => presetMenu.classList.toggle('hidden'));
+    document.querySelectorAll('.preset-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('currentPresetName').textContent = btn.querySelector('span').textContent;
+        presetMenu.classList.add('hidden');
+        const map = {
+          brit:   { cls: 'metal-faceplate', badge: 'GC-800' },
+          gojira: { cls: 'metal-faceplate', badge: 'WOOD X' },
+          clean:  { cls: 'gold-faceplate',  badge: 'TWIN' },
+          bass:   { cls: 'metal-faceplate', badge: 'LR4 SUB' }
+        };
+        const cfg = map[btn.dataset.p];
+        document.getElementById('ampFaceplate').className = `${cfg.cls} h-14 rounded-b-md px-3 flex items-center justify-between gap-2 text-zinc-900`;
+        document.getElementById('ampBadgeText').textContent = cfg.badge;
+        toast(`Załadowano: ${cfg.badge}`);
+      });
+    });
+
+    // Amp silhouette switcher
+    document.querySelectorAll('.amp-sil').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.amp-sil').forEach(b => {
+          b.className = 'amp-sil p-1.5 rounded-md border border-white/20 text-zinc-300 hover:border-white/50';
+        });
+        btn.className = 'amp-sil p-1.5 rounded-md border border-white bg-white text-black';
+        const s = btn.dataset.ampstyle;
+        document.getElementById('ampFaceplate').className = `${s === 'gold' ? 'gold-faceplate' : 'metal-faceplate'} h-14 rounded-b-md px-3 flex items-center justify-between gap-2 text-zinc-900`;
+        document.getElementById('ampBadgeText').textContent = s === 'gold' ? 'PLEXI' : (s === 'bass' ? 'LR4 SUB' : 'GC-800');
+      });
+    });
+
+    // Mic A Dropdown + CUSTOM IR Load
+    const micADropBtn = document.getElementById('micADropBtn');
+    const micADropMenu = document.getElementById('micADropMenu');
+    micADropBtn.addEventListener('click', () => micADropMenu.classList.toggle('hidden'));
+    document.querySelectorAll('.mic-a-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        document.getElementById('micAName').textContent = b.dataset.mic;
+        micADropMenu.classList.add('hidden');
+        toast(`Mic A: ${b.dataset.mic}`);
+      });
+    });
+    document.getElementById('loadIrBtn').addEventListener('click', () => {
+      document.getElementById('customIrName').textContent = 'Mesa_412_V30_Own.wav';
+      document.getElementById('customIrName').className = 'px-3 pb-1 text-[11px] text-emerald-400 truncate';
+      micADropMenu.classList.add('hidden');
+      toast('Wczytano własne IR (0 spl)');
+    });
+
+    // Movable Microphones directly over Speaker Cones!
+    document.getElementById('micAPosSlider').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      const x = 105 + v * 0.9;
+      document.getElementById('svgMicA').setAttribute('transform', `translate(${x}, 128)`);
+      document.getElementById('micAPosVal').textContent = (v / 100).toFixed(3);
+    });
+    document.getElementById('micBPosSlider').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      const x = 355 + v * 1.1;
+      document.getElementById('svgMicB').setAttribute('transform', `translate(${x}, 122)`);
+      document.getElementById('micBPosVal').textContent = (v / 100).toFixed(3);
+    });
+    document.getElementById('micADistSlider').addEventListener('input', (e) => {
+      document.getElementById('micADistVal').textContent = (Number(e.target.value) / 100).toFixed(3);
+    });
+    document.getElementById('micBDistSlider').addEventListener('input', (e) => {
+      document.getElementById('micBDistVal').textContent = (Number(e.target.value) / 100).toFixed(3);
+    });
+
+    // Auto-Phase align feedback
+    document.getElementById('autoAlignBtn').addEventListener('click', (e) => {
+      e.target.textContent = '✓ ALIGNED (0.0 spl)';
+      e.target.className = 'w-full py-1.5 rounded-md border border-emerald-400/60 bg-emerald-500/15 text-emerald-300 text-[10px] tracking-[0.15em] font-semibold transition';
+      toast('Faza Dual IR wyrównana!');
+    });
+
+    // Top Room Size Buttons
+    document.querySelectorAll('.room-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.room-btn').forEach(x => x.className = 'room-btn w-5 h-5 rounded border border-white/25 hover:bg-white/15 font-bold');
+        b.className = 'room-btn w-5 h-5 rounded border border-white bg-white text-black font-bold';
+        toast(`Pomieszczenie: ${b.dataset.room}`);
+      });
+    });
+
+    // Input Mode Toggle
+    let stereo = false;
+    document.getElementById('inputModeBtn').addEventListener('click', () => {
+      stereo = !stereo;
+      document.getElementById('inputModeSwitch').className = `w-3.5 h-7 rounded-full border border-white/35 bg-black/40 p-0.5 flex flex-col ${stereo ? 'justify-start' : 'justify-end'}`;
+      document.getElementById('lblStereo').className = stereo ? 'text-white font-semibold' : 'text-zinc-500';
+      document.getElementById('lblMono').className = stereo ? 'text-zinc-500' : 'text-white font-semibold';
+    });
+
+    // Gate & Doubler pills
+    let gateOn = true;
+    document.getElementById('gateToggle').addEventListener('click', () => {
+      gateOn = !gateOn;
+      document.getElementById('gatePill').className = `w-6 h-3 rounded-full p-0.5 flex items-center transition ${gateOn ? 'bg-white/20 justify-end' : 'bg-white/10 justify-start'}`;
+    });
+    let doublerOn = false;
+    document.getElementById('doublerToggle').addEventListener('click', () => {
+      doublerOn = !doublerOn;
+      document.getElementById('doublerPill').className = `w-6 h-3 rounded-full p-0.5 flex items-center transition ${doublerOn ? 'bg-white/25 justify-end' : 'bg-white/10 justify-start'}`;
+    });
+
+    // Bottom Bar Modals & Tap Tempo
+    document.getElementById('tunerBtn').addEventListener('click', () => document.getElementById('tunerModal').classList.remove('hidden'));
+    document.getElementById('closeTuner').addEventListener('click', () => document.getElementById('tunerModal').classList.add('hidden'));
+    document.getElementById('settingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
+    document.getElementById('closeSettings').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+    document.getElementById('menuBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
+    document.getElementById('ifaceSelect').addEventListener('change', (e) => {
+      const delta = parseFloat(e.target.value) - 12.0;
+      document.getElementById('calReadout').textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`;
+    });
+
+    let bpm = 120;
+    document.getElementById('tapBtn').addEventListener('click', () => {
+      bpm = bpm >= 160 ? 90 : bpm + 5;
+      document.getElementById('bpmText').textContent = `${bpm.toFixed(1)} BPM`;
+    });
+
+    // Top Icon Bar View Switcher (switches all 6 studio views!)
+    function switchStudioView(viewName, label) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-icon').forEach(b => {
+        const isActive = b.dataset.view === viewName;
+        b.classList.toggle('text-white', isActive);
+        b.querySelector('.active-dot')?.remove();
+        if (isActive) {
+          const dot = document.createElement('span');
+          dot.className = 'active-dot absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white';
+          b.appendChild(dot);
+        }
+      });
+      if (label) toast(`Moduł: ${label}`);
+    }
+
+    document.querySelectorAll('.nav-icon').forEach(btn => {
+      btn.addEventListener('click', () => switchStudioView(btn.dataset.view, btn.title));
+    });
+
+    document.getElementById('tone3000Quick')?.addEventListener('click', () => {
+      switchStudioView('cloud', 'TONE3000 & AI Capture');
+    });
+
+    // Interactive Pedalboard Footswitches
+    document.querySelectorAll('.stomp-unit').forEach(unit => {
+      const sw = unit.querySelector('.stomp-switch');
+      const led = unit.querySelector('.stomp-led');
+      if (!sw || !led) return;
+      sw.addEventListener('click', () => {
+        const isOff = unit.classList.toggle('opacity-65');
+        if (isOff) {
+          led.className = 'stomp-led w-2.5 h-2.5 rounded-full bg-zinc-600';
+        } else {
+          led.className = 'stomp-led w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_2px_rgba(52,211,153,0.85)]';
+        }
+      });
+    });
+
+    // 9-Band Graphic EQ Generator & Live SVG Curve
+    const eqFreqs = ['65', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+    const eqVals = [2, 1, -2, -3, 1, 3, 2, 1, 0];
+    const eqContainer = document.getElementById('eqBandsContainer');
+    function updateEqCurve() {
+      const pts = eqVals.map((v, i) => {
+        const x = (i / (eqVals.length - 1)) * 600;
+        const y = 45 - (v / 12) * 36;
+        return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      }).join(' ');
+      document.getElementById('eqCurvePath')?.setAttribute('d', pts);
+    }
+    if (eqContainer) {
+      eqFreqs.forEach((f, idx) => {
+        const col = document.createElement('div');
+        col.className = 'flex flex-col items-center gap-2';
+        col.innerHTML = `
+          <span id="eqVal-${idx}" class="text-[10px] font-mono tabular-nums text-amber-300">${eqVals[idx] > 0 ? '+' : ''}${eqVals[idx]}</span>
+          <input type="range" min="-12" max="12" step="1" value="${eqVals[idx]}" data-eq="${idx}" class="h-28 accent-amber-400 cursor-pointer" style="writing-mode: vertical-lr; direction: rtl;" />
+          <span class="text-[10px] font-mono text-zinc-400">${f}</span>
+        `;
+        col.querySelector('input').addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          eqVals[idx] = val;
+          document.getElementById(`eqVal-${idx}`).textContent = `${val > 0 ? '+' : ''}${val}`;
+          updateEqCurve();
+        });
+        eqContainer.appendChild(col);
+      });
+      updateEqCurve();
+    }
+    document.getElementById('eqResetBtn')?.addEventListener('click', () => {
+      eqVals.fill(0);
+      document.querySelectorAll('[data-eq]').forEach((inp, idx) => {
+        inp.value = 0;
+        document.getElementById(`eqVal-${idx}`).textContent = '0';
+      });
+      updateEqCurve();
+      toast('EQ wyzerowane (0 dB)');
+    });
+    document.getElementById('eqBypassBtn')?.addEventListener('click', (e) => {
+      const on = e.target.textContent === 'ACTIVE';
+      e.target.textContent = on ? 'BYPASS' : 'ACTIVE';
+      e.target.className = on
+        ? 'px-3 py-1 rounded-md border border-white/20 bg-white/5 text-zinc-400 font-semibold'
+        : 'px-3 py-1 rounded-md border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 font-semibold';
+    });
+
+    // Cloud / Vault Buttons
+    document.getElementById('t3kSearchBtn')?.addEventListener('click', () => toast('Tone2Vec: dopasowano 3 modele NAM A2'));
+    document.getElementById('vaultCaptureBtn')?.addEventListener('click', () => toast('AI Capture: zapisano otwarty backup .nam w GC Vault'));
+
+    // ================= UNIVERSAL ROTARY KNOBS (Drag to turn + Double-click reset) =================
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function updateKnobReadout(knob, norm) {
+      const key = knob.dataset.global;
+      const valSpan = knob.parentElement?.querySelector('span[id^="val-"]') ||
+                      knob.nextElementSibling?.tagName === 'SPAN' ? knob.nextElementSibling : null;
+
+      if (key === 'input' || key === 'output') {
+        const db = (norm - 0.5) * 24.0;
+        const el = document.getElementById(`val-${key}`);
+        if (el) el.innerHTML = `${db >= 0 ? '+' : ''}${db.toFixed(1)} <span class="text-zinc-500">dB</span>`;
+      } else if (key === 'gate') {
+        const db = -90 + norm * 70;
+        const el = document.getElementById('val-gate');
+        if (el) el.innerHTML = `${db.toFixed(1)} <span class="text-zinc-500">dB</span>`;
+      } else if (key === 'transpose') {
+        const st = Math.round((norm - 0.5) * 24);
+        const el = document.getElementById('val-transpose');
+        if (el) el.innerHTML = `${st > 0 ? '+' : ''}${st} <span class="text-zinc-500">st</span>`;
+      } else if (key === 'doubler') {
+        const ms = 1 + norm * 24;
+        const el = document.getElementById('val-doubler');
+        if (el) el.innerHTML = `${ms.toFixed(2)} <span class="text-zinc-500">ms</span>`;
+      } else if (valSpan && !key) {
+        const txt = valSpan.textContent.trim();
+        const label = knob.parentElement?.querySelector('span:last-child')?.textContent.trim().toUpperCase() || '';
+        if (label === 'PAN') {
+          const p = Math.round((norm - 0.5) * 200);
+          valSpan.textContent = Math.abs(p) < 4 ? 'C' : (p < 0 ? `L${Math.abs(p)}` : `R${p}`);
+        } else if (txt.includes('dB')) {
+          const db = -24 + norm * 36;
+          valSpan.innerHTML = `${db >= 0 ? '+' : ''}${db.toFixed(1)} <span class="text-zinc-500">dB</span>`;
+        } else if (txt.includes('%')) {
+          valSpan.textContent = `${Math.round(norm * 100)}%`;
+        } else if (txt.includes('ms')) {
+          valSpan.textContent = `${Math.round(norm * 1000)} ms`;
+        } else if (txt.includes('Hz')) {
+          valSpan.textContent = `${Math.round(60 + norm * 1200)} Hz`;
+        } else if (txt.endsWith('s')) {
+          valSpan.textContent = `${(0.2 + norm * 7.8).toFixed(1)} s`;
+        }
+      }
+    }
+
+    function applyNdspKnob(knob, norm) {
+      norm = clamp(norm, 0, 1);
+      knob.dataset.norm = norm.toFixed(4);
+      const deg = Math.round(norm * 270);
+      const angle = -135 + deg;
+      knob.style.setProperty('--deg', `${deg}deg`);
+      const ptr = knob.querySelector('.ndsp-knob-pointer');
+      if (ptr) ptr.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+      updateKnobReadout(knob, norm);
+    }
+
+    document.querySelectorAll('.ndsp-knob').forEach(knob => {
+      const initDeg = parseFloat(knob.style.getPropertyValue('--deg')) || 135;
+      const defaultNorm = clamp(initDeg / 270, 0, 1);
+      knob.dataset.norm = defaultNorm.toFixed(4);
+      knob.dataset.defaultNorm = '0.5';
+      knob.style.touchAction = 'none';
+      knob.title = 'Przeciągnij góra/dół • 2× klik = reset';
+
+      let startY = 0, startNorm = defaultNorm, dragging = false;
+      knob.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startY = e.clientY;
+        startNorm = parseFloat(knob.dataset.norm) || 0.5;
+        knob.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      knob.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const delta = (startY - e.clientY) / 140;
+        applyNdspKnob(knob, startNorm + delta);
+      });
+      knob.addEventListener('pointerup', () => { dragging = false; });
+      knob.addEventListener('pointercancel', () => { dragging = false; });
+      knob.addEventListener('dblclick', () => {
+        applyNdspKnob(knob, 0.5);
+        toast('Potencjometr: pozycja neutralna');
+      });
+    });
+
+    // Chrome knobs on Amp Head & Stompboxes
+    document.querySelectorAll('.amp-chrome-knob').forEach(knob => {
+      knob.dataset.angle = '0';
+      knob.style.cursor = 'ns-resize';
+      knob.style.touchAction = 'none';
+      knob.title = 'Przeciągnij góra/dół • 2× klik = reset';
+      const ptr = knob.querySelector('span');
+      let startY = 0, startAngle = 0, dragging = false;
+
+      knob.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startY = e.clientY;
+        startAngle = parseFloat(knob.dataset.angle) || 0;
+        knob.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      knob.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const angle = clamp(startAngle + (startY - e.clientY) * 1.9, -135, 135);
+        knob.dataset.angle = angle.toFixed(1);
+        if (ptr) ptr.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+      });
+      knob.addEventListener('pointerup', () => { dragging = false; });
+      knob.addEventListener('pointercancel', () => { dragging = false; });
+      knob.addEventListener('dblclick', () => {
+        knob.dataset.angle = '0';
+        if (ptr) ptr.style.transform = 'translateX(-50%) rotate(0deg)';
+        toast('Gałka: pozycja neutralna');
+      });
+    });
+
+    // ================= DIRECT DRAGGABLE MICROPHONES ON CABINET SVG =================
+    function makeSvgMicDraggable(micId, minX, maxX, minY, maxY, defaultX, defaultY, posSliderId, posValId, distSliderId, distValId) {
+      const mic = document.getElementById(micId);
+      const svg = document.getElementById('cabSvg');
+      if (!mic || !svg) return;
+      mic.style.touchAction = 'none';
+
+      let dragging = false;
+      function clientToSvg(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+      }
+      function setMicPos(x, y) {
+        const cx = clamp(x, minX, maxX);
+        const cy = clamp(y, minY, maxY);
+        mic.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+        const normX = (cx - minX) / (maxX - minX);
+        const normY = (cy - minY) / (maxY - minY);
+        const ps = document.getElementById(posSliderId);
+        const pv = document.getElementById(posValId);
+        const ds = document.getElementById(distSliderId);
+        const dv = document.getElementById(distValId);
+        if (ps) ps.value = Math.round(normX * 100);
+        if (pv) pv.textContent = normX.toFixed(3);
+        if (ds) ds.value = Math.round(normY * 100);
+        if (dv) dv.textContent = normY.toFixed(3);
+      }
+
+      mic.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        mic.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      mic.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const p = clientToSvg(e.clientX, e.clientY);
+        setMicPos(p.x, p.y);
+      });
+      mic.addEventListener('pointerup', () => { dragging = false; });
+      mic.addEventListener('pointercancel', () => { dragging = false; });
+      mic.addEventListener('dblclick', () => {
+        setMicPos(defaultX, defaultY);
+        toast('Mikrofon: pozycja neutralna (sweet spot)');
+      });
+    }
+
+    makeSvgMicDraggable('svgMicA', 80, 225, 60, 170, 132, 128, 'micAPosSlider', 'micAPosVal', 'micADistSlider', 'micADistVal');
+    makeSvgMicDraggable('svgMicB', 330, 475, 60, 170, 430, 122, 'micBPosSlider', 'micBPosVal', 'micBDistSlider', 'micBDistVal');
+
+    // Live vertical meter pulse
+    let phase = 0;
+    setInterval(() => {
+      phase += 0.3;
+      document.getElementById('inMeter').style.height = `${48 + Math.round(Math.sin(phase) * 18)}%`;
+      document.getElementById('outMeter').style.height = `${62 + Math.round(Math.cos(phase * 0.9) * 20)}%`;
+    }, 120);
+  </script>
+</body>
+</html>
