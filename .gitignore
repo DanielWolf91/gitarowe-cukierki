@@ -1,0 +1,8 @@
+build/
+build-android-sim/
+.DS_Store
+*.o
+*.a
+*.so
+*.dylib
+*.exe
