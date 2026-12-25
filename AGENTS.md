@@ -2,6 +2,10 @@
 
 Ten projekt to wieloplatformowa aplikacja gitarowo-basowa **Gitarowe Cukierki** (Desktop Standalone + Host VST3 + docelowo Android Low-Latency), projektowana z myślą o jakości brzmienia i płynności przewyższającej standardy rynkowe (inspiracje: **Neural DSP**, **TONEX 2**).
 
+## Aktualny priorytet platform
+
+Rozwijamy i weryfikujemy najpierw aplikację na **Windows**. Android i iOS pozostają możliwymi kierunkami na później; nie są bieżącym zakresem prac. Zachowuj sensowną przenośność rdzenia C++20, ale nie odkładaj funkcji Windows ani nie rozszerzaj bieżących zadań o implementację mobilną bez osobnej decyzji.
+
 ## Aktywacja Skilli Projektowych
 
 Przed podjęciem prac w danym obszarze **zawsze wczytaj odpowiedni skill** z `.agents/skills/` (lub przez `lookup_skill`):
@@ -14,7 +18,7 @@ Przed podjęciem prac w danym obszarze **zawsze wczytaj odpowiedni skill** z `.a
 ## Bezwzględne Reguły Kodu (Always-On)
 
 1. **Real-Time Audio Safety**: W metodach `process()` / `processBlock()` obowiązuje całkowity zakaz alokacji na stercie (`new`, `malloc`, `std::vector::push_back`), blokad (`std::mutex`), I/O dyskowego/sieciowego oraz wyjątków.
-2. **Gotowość pod Androida**: Moduły `modules/dsp_core`, `modules/ir_engine`, `modules/neural_capture`, `modules/tone3000_client` i `modules/midi_engine` pisz w czystym, przenośnym **C++20** (kompatybilnym z x86_64 oraz ARM64 Android NDK / Oboe). Kod hosta zewnętrznych wtyczek VST3 trzymaj wyłącznie w `modules/vst_host` za flagą `GC_ENABLE_DESKTOP_VST_HOST`.
+2. **Przenośny rdzeń, priorytet Windows**: Moduły `modules/dsp_core`, `modules/ir_engine`, `modules/neural_capture`, `modules/tone3000_client` i `modules/midi_engine` pisz w czystym C++20 bez zbędnych zależności platformowych. Kod hosta zewnętrznych wtyczek VST3 trzymaj wyłącznie w `modules/vst_host` za flagą `GC_ENABLE_DESKTOP_VST_HOST`. Wsparcie Androida i iOS wdrażaj dopiero po osobnej decyzji.
 3. **Jakość Brzmienia Bez Kompromisów**:
    - Stosuj ochronę FTZ/DAZ przed denormalami na wejściu wątku audio.
    - Każdy ciągły parametr audio wygładzaj przez `ParameterSmoother`.

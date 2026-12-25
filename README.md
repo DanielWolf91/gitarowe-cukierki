@@ -1,5 +1,7 @@
 # Gitarowe Cukierki
 
+**Aktualny kierunek: aplikacja na Windows.** Android i iOS rozważymy później. Bieżące funkcje i weryfikacja dotyczą Windows; przenośny rdzeń C++20 zachowuje możliwość przyszłego portu.
+
 Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + Host VST3 + docelowo Android Low-Latency**) inspirowana standardem brzmienia **Neural DSP** oraz ekosystemem **TONEX 2**, zaprojektowana jako kompletne narzędzie typu *Problem Solver*.
 
 ## Kluczowe Filary i Wyróżniki Rynkowe

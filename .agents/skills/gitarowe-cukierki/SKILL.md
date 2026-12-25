@@ -11,6 +11,10 @@ description: >-
 
 # Gitarowe Cukierki — Master Architecture & Product Skill
 
+## Bieżący kierunek
+
+Najpierw rozwijaj aplikację na **Windows** i sprawdzaj jej działanie na tej platformie. Android i iOS są odłożone do osobnej decyzji. Zachowuj możliwość późniejszego wykorzystania przenośnego rdzenia C++20, lecz nie traktuj implementacji mobilnej jako wymagania bieżących zadań.
+
 ## Misja Produktu
 
 Tworzysz flagową, nowoczesną i bezkompromisową brzmieniowo platformę dla gitarzystów i basistów (**Desktop Standalone + VST3 Host/Plugin + docelowo Android**).
@@ -51,7 +55,7 @@ Przy pracy nad konkretnym podsystemem **aktywuj odpowiedni skill domenowy**:
 1. **Świętość Wątku Audio (`processBlock`)**:
    - **ZERO** alokacji na stercie (`new`, `malloc`, `std::vector::push_back`, `std::string`), **ZERO** mutexów (`std::mutex`, `lock_guard`), **ZERO** I/O dyskowego lub sieciowego, **ZERO** rzucania wyjątków.
    - Komunikacja Audio ↔ UI/MIDI/Loader wyłącznie przez kolejki lock-free SPSC oraz atomową podmianę wskaźników stanu (zwalnianie starych buforów odbywa się na wątku tła, nigdy w wątku audio).
-2. **Przenośność C++20 pod Androida od dnia zero**:
+2. **Przenośny rdzeń C++20 przy priorytecie Windows**:
    - Moduły `dsp_core`, `ir_engine`, `neural_capture`, `tone3000_client`, `midi_engine` nie mogą zależeć od desktopowego API okienkowego ani hosta VST3.
    - Hosting zewnętrznych wtyczek VST3 izoluj w `modules/vst_host` za flagą kompilacji `GC_ENABLE_DESKTOP_VST_HOST` i wspólnym interfejsem węzła `IAudioNode`.
 3. **Eliminacja artefaktów cyfrowych**:
