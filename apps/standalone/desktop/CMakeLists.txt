@@ -21,7 +21,9 @@ juce_add_gui_app(gitarowe_cukierki
 
 juce_add_binary_data(gc_desktop_art
     NAMESPACE DesktopArt
-    SOURCES "${PROJECT_SOURCE_DIR}/docs/assets/gc_amp_head.jpg"
+    SOURCES
+        "${PROJECT_SOURCE_DIR}/docs/assets/gc_amp_head.jpg"
+        "${PROJECT_SOURCE_DIR}/docs/assets/gc_speaker_cab.jpg"
 )
 
 target_sources(gitarowe_cukierki PRIVATE DesktopApp.cpp)

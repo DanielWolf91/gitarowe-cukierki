@@ -22,6 +22,11 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
+Główny ekran Windows nawiązuje do `docs/ui-mockup.html`: pokazuje pasek modułów,
+preset i podstawowe sterowanie, zdjęcia wzmacniacza i kolumny oraz boczne panele
+mikrofonów. Kontrolki mikrofonów są na razie oznaczonym podglądem. Pełne widoki
+makiety i działający Dual IR są zapisane jako dalsze prace w `TODO.md`.
+
 Studio Crunch przetwarza jedno wejście instrumentu i wysyła sygnał na wybrane wyjścia.
 Tor zawiera bramkę szumów, overdrive ADAA i kolumnę z syntetyczną odpowiedzią impulsową.
 Panel udostępnia regulację Drive i wyjścia, bypass całego toru oraz mierniki w dBFS.

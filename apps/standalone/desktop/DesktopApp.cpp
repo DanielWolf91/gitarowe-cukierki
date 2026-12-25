@@ -6,12 +6,12 @@
 namespace gc::desktop {
 namespace {
 
-const juce::Colour background{0xff111011};
-const juce::Colour panel{0xff211d1c};
-const juce::Colour border{0xff403631};
+const juce::Colour background{0xff0b0c0e};
+const juce::Colour panel{0xff17181b};
+const juce::Colour border{0xff3a3b3e};
 const juce::Colour ink{0xfff6eee7};
-const juce::Colour subdued{0xffbeaea4};
-const juce::Colour brass{0xffe6b07f};
+const juce::Colour subdued{0xffa4a5aa};
+const juce::Colour brass{0xffe8b37c};
 
 class DeviceCallback final : public juce::AudioIODeviceCallback {
 public:
@@ -86,7 +86,8 @@ public:
     explicit DesktopPanel(juce::PropertiesFile& properties)
         : properties_(properties),
           settings_(devices_),
-          ampArt_(juce::ImageFileFormat::loadFrom(DesktopArt::gc_amp_head_jpg, DesktopArt::gc_amp_head_jpgSize)) {
+          ampArt_(juce::ImageFileFormat::loadFrom(DesktopArt::gc_amp_head_jpg, DesktopArt::gc_amp_head_jpgSize)),
+          cabArt_(juce::ImageFileFormat::loadFrom(DesktopArt::gc_speaker_cab_jpg, DesktopArt::gc_speaker_cab_jpgSize)) {
         theme_.setColour(juce::ResizableWindow::backgroundColourId, background);
         theme_.setColour(juce::Label::textColourId, ink);
         theme_.setColour(juce::Slider::rotarySliderFillColourId, brass);
@@ -100,8 +101,8 @@ public:
         setLookAndFeel(&theme_);
 
         addAndMakeVisible(title_);
-        title_.setText("Gitarowe Cukierki", juce::dontSendNotification);
-        title_.setFont(juce::FontOptions{31.0f, juce::Font::bold});
+        title_.setText("GITAROWE  CUKIERKI", juce::dontSendNotification);
+        title_.setFont(juce::FontOptions{16.0f, juce::Font::bold});
         addAndMakeVisible(audioButton_);
         styleButton(audioButton_);
         audioButton_.onClick = [this] {
@@ -110,11 +111,13 @@ public:
         };
 
         addAndMakeVisible(presetTitle_);
-        presetTitle_.setText("Studio Crunch", juce::dontSendNotification);
-        presetTitle_.setFont(juce::FontOptions{25.0f, juce::Font::bold});
+        presetTitle_.setText("Studio Crunch  ▾", juce::dontSendNotification);
+        presetTitle_.setFont(juce::FontOptions{19.0f, juce::Font::bold});
+        presetTitle_.setJustificationType(juce::Justification::centred);
         addAndMakeVisible(chain_);
-        chain_.setText(u8"Bramka  ›  Overdrive  ›  Kolumna 2×12", juce::dontSendNotification);
+        chain_.setText(u8"BRAMKA   ›   OVERDRIVE   ›   KOLUMNA 2×12", juce::dontSendNotification);
         chain_.setColour(juce::Label::textColourId, subdued);
+        chain_.setJustificationType(juce::Justification::centred);
 
         configureKnob(drive_, driveLabel_, "Drive", 0.0, 30.0, DesktopRig::defaultDriveDb);
         configureKnob(output_, outputLabel_, u8"Wyjście", -60.0, 0.0, DesktopRig::defaultOutputDb);
@@ -146,7 +149,7 @@ public:
 
         addChildComponent(settings_);
 
-        setSize(980, 600);
+        setSize(1280, 820);
         startTimerHz(30);
     }
 
@@ -175,66 +178,130 @@ public:
 
     void paint(juce::Graphics& g) override {
         g.fillAll(background);
+        g.setColour(juce::Colour{0xff15161a});
+        g.fillRect(0, 0, getWidth(), 50);
         g.setColour(border);
-        g.drawHorizontalLine(76, 24.0f, static_cast<float>(getWidth() - 24));
+        g.drawHorizontalLine(50, 0.0f, static_cast<float>(getWidth()));
         if (showingSettings_) return;
 
-        g.setColour(panel);
-        g.fillRoundedRectangle(controlsBounds_.toFloat(), 18.0f);
         g.setColour(border);
-        g.drawRoundedRectangle(controlsBounds_.toFloat().reduced(0.5f), 18.0f, 1.0f);
+        g.drawHorizontalLine(177, 0.0f, static_cast<float>(getWidth()));
+        g.drawHorizontalLine(getHeight() - 114, 0.0f, static_cast<float>(getWidth()));
 
-        juce::Path frame;
-        frame.addRoundedRectangle(artBounds_.toFloat(), 18.0f);
-        g.saveState();
-        g.reduceClipRegion(frame);
-        g.setColour(panel);
-        g.fillRect(artBounds_);
-        if (ampArt_.isValid())
-            g.drawImage(ampArt_, artBounds_.toFloat(), juce::RectanglePlacement::fillDestination);
-        g.restoreState();
-        g.setColour(border);
-        g.strokePath(frame, juce::PathStrokeType{1.0f});
+        g.setFont(juce::FontOptions{13.0f, juce::Font::bold});
+        g.setColour(subdued);
+        g.drawFittedText("KOSTKI     WZMACNIACZ     KOLUMNA / IR     EQ     FX", navBounds_,
+                         juce::Justification::centred, 1);
+        g.setColour(brass);
+        g.fillRoundedRectangle(static_cast<float>(navBounds_.getCentreX() - 27), 43.0f, 54.0f, 3.0f, 1.5f);
+
+        auto drawCard = [&g](juce::Rectangle<int> area) {
+            g.setColour(panel);
+            g.fillRoundedRectangle(area.toFloat(), 12.0f);
+            g.setColour(border);
+            g.drawRoundedRectangle(area.toFloat().reduced(0.5f), 12.0f, 1.0f);
+        };
+        drawCard(leftCard_);
+        drawCard(rightCard_);
+        g.setColour(ink);
+        g.setFont(juce::FontOptions{17.0f, juce::Font::bold});
+        g.drawText("MIC A", leftCard_.reduced(16).removeFromTop(34), juce::Justification::centredLeft);
+        g.drawText("MIC B", rightCard_.reduced(16).removeFromTop(34), juce::Justification::centredLeft);
+        g.setColour(subdued);
+        g.setFont(juce::FontOptions{13.0f});
+        g.drawFittedText("Dynamic 57", leftCard_.reduced(16).translated(0, 42).removeFromTop(28),
+                         juce::Justification::centredLeft, 1);
+        g.drawFittedText("Condenser 414", rightCard_.reduced(16).translated(0, 42).removeFromTop(28),
+                         juce::Justification::centredLeft, 1);
+        auto drawPreviewControls = [&g](juce::Rectangle<int> card) {
+            const auto inner = card.reduced(15).withTrimmedTop(88).withTrimmedBottom(76);
+            const auto columns = 2;
+            const auto rowHeight = std::min(130, inner.getHeight() / 2);
+            const auto labels = std::array<juce::String, 4>{"POSITION", "DISTANCE", "MIC LEVEL", "PAN"};
+            for (int i = 0; i < 4; ++i) {
+                const auto x = inner.getX() + (i % columns) * inner.getWidth() / columns;
+                const auto y = inner.getY() + (i / columns) * rowHeight;
+                const auto cx = static_cast<float>(x + inner.getWidth() / 4);
+                const auto cy = static_cast<float>(y + 34);
+                g.setColour(juce::Colour{0xff27282b});
+                g.fillEllipse(cx - 24.0f, cy - 24.0f, 48.0f, 48.0f);
+                g.setColour(border);
+                g.drawEllipse(cx - 24.0f, cy - 24.0f, 48.0f, 48.0f, 2.0f);
+                g.setColour(brass);
+                g.drawLine(cx, cy - 17.0f, cx + 7.0f, cy - 10.0f, 2.0f);
+                g.setColour(subdued);
+                g.setFont(juce::FontOptions{10.0f, juce::Font::bold});
+                g.drawFittedText(labels[static_cast<std::size_t>(i)],
+                                 {x, y + 67, inner.getWidth() / columns, 24},
+                                 juce::Justification::centred, 1);
+            }
+        };
+        drawPreviewControls(leftCard_);
+        drawPreviewControls(rightCard_);
+        g.setColour(brass);
+        g.drawFittedText("USTAWIENIA IR W PRZYGOTOWANIU", leftCard_.reduced(16).removeFromBottom(42),
+                         juce::Justification::centred, 2);
+        g.drawFittedText("DUAL IR W PRZYGOTOWANIU", rightCard_.reduced(16).removeFromBottom(42),
+                         juce::Justification::centred, 2);
+
+        auto drawArt = [&g, &drawCard](juce::Rectangle<int> bounds, const juce::Image& art) {
+            drawCard(bounds);
+            juce::Path clip;
+            clip.addRoundedRectangle(bounds.toFloat().reduced(1.0f), 11.0f);
+            g.saveState();
+            g.reduceClipRegion(clip);
+            if (art.isValid())
+                g.drawImage(art, bounds.toFloat(), juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
+            g.restoreState();
+        };
+        drawArt(ampBounds_, ampArt_);
+        drawArt(cabBounds_, cabArt_);
+        g.setColour(subdued);
+        g.setFont(juce::FontOptions{12.0f});
+        g.drawText(u8"2×12  ·  ORZECH", selectorBounds_, juce::Justification::centred);
     }
 
     void resized() override {
-        auto layout = getLocalBounds().reduced(24, 16);
-        auto header = layout.removeFromTop(46);
-        audioButton_.setBounds(header.removeFromRight(158).reduced(0, 5));
-        title_.setBounds(header);
-        layout.removeFromTop(32);
-        auto footer = layout.removeFromBottom(40);
-        format_.setBounds(footer.removeFromBottom(20));
-        status_.setBounds(footer);
-        layout.removeFromBottom(14);
+        auto layout = getLocalBounds().reduced(20, 0);
+        auto header = layout.removeFromTop(50);
+        title_.setBounds(header.removeFromRight(185));
+        navBounds_ = header.withTrimmedLeft(185).withTrimmedRight(20);
+        auto strip = layout.removeFromTop(126);
+        audioButton_.setBounds(strip.removeFromRight(168).reduced(4, 43));
+        auto outputArea = strip.removeFromRight(160);
+        auto driveArea = strip.removeFromLeft(160);
+        auto presetArea = strip.reduced(10, 10);
+        presetTitle_.setBounds(presetArea.removeFromTop(44));
+        chain_.setBounds(presetArea.removeFromTop(26));
+        driveLabel_.setBounds(driveArea.removeFromTop(22));
+        outputLabel_.setBounds(outputArea.removeFromTop(22));
+        drive_.setBounds(driveArea.reduced(12, 0));
+        output_.setBounds(outputArea.reduced(12, 0));
+
+        auto footer = layout.removeFromBottom(114);
+        auto meters = footer.removeFromTop(48);
+        inputMeter_.setBounds(meters.removeFromLeft((meters.getWidth() - 20) / 2));
+        meters.removeFromLeft(20);
+        outputMeter_.setBounds(meters);
+        bypass_.setBounds(footer.removeFromLeft(180).reduced(5, 15));
+        monitor_.setBounds(footer.removeFromLeft(180).reduced(5, 15));
+        status_.setBounds(footer.removeFromTop(32));
+        format_.setBounds(footer);
 
         if (showingSettings_) {
             settings_.setBounds(layout);
             return;
         }
-
-        auto meters = layout.removeFromBottom(54);
-        inputMeter_.setBounds(meters.removeFromLeft((meters.getWidth() - 26) / 2));
-        meters.removeFromLeft(26);
-        outputMeter_.setBounds(meters);
-        layout.removeFromBottom(10);
-        controlsBounds_ = layout.removeFromRight(std::clamp(layout.getWidth() * 42 / 100, 300, 410));
-        layout.removeFromRight(16);
-        artBounds_ = layout;
-
-        auto controls = controlsBounds_.reduced(22, 18);
-        presetTitle_.setBounds(controls.removeFromTop(33));
-        chain_.setBounds(controls.removeFromTop(26));
-        controls.removeFromTop(14);
-        monitor_.setBounds(controls.removeFromBottom(40));
-        controls.removeFromBottom(8);
-        bypass_.setBounds(controls.removeFromBottom(34));
-        auto driveArea = controls.removeFromLeft(controls.getWidth() / 2).reduced(6, 0);
-        auto outputArea = controls.reduced(6, 0);
-        driveLabel_.setBounds(driveArea.removeFromTop(21));
-        outputLabel_.setBounds(outputArea.removeFromTop(21));
-        drive_.setBounds(driveArea);
-        output_.setBounds(outputArea);
+        auto stage = layout.reduced(0, 12);
+        const auto sideWidth = std::clamp(stage.getWidth() / 6, 155, 215);
+        leftCard_ = stage.removeFromLeft(sideWidth);
+        rightCard_ = stage.removeFromRight(sideWidth);
+        stage.reduce(18, 0);
+        selectorBounds_ = stage.removeFromBottom(24);
+        const auto ampHeight = std::min(stage.getHeight() * 38 / 100, stage.getWidth() * 9 / 16);
+        ampBounds_ = stage.removeFromTop(ampHeight);
+        stage.removeFromTop(10);
+        cabBounds_ = stage;
     }
 
 private:
@@ -320,12 +387,12 @@ private:
     DeviceCallback callback_;
     juce::AudioDeviceManager devices_;
     DeviceSettings settings_;
-    juce::Image ampArt_;
+    juce::Image ampArt_, cabArt_;
     juce::Label title_, presetTitle_, chain_, driveLabel_, outputLabel_, status_, format_;
     juce::TextButton audioButton_{"Ustawienia audio"}, bypass_{"Bypass toru"}, monitor_{u8"Włącz odsłuch"};
     juce::Slider drive_, output_;
     LevelMeter inputMeter_{u8"Wejście DI"}, outputMeter_{u8"Wyjście"};
-    juce::Rectangle<int> artBounds_, controlsBounds_;
+    juce::Rectangle<int> navBounds_, leftCard_, rightCard_, ampBounds_, cabBounds_, selectorBounds_;
     juce::String openError_;
     bool showingSettings_{false};
     bool initialised_{false};
@@ -339,7 +406,7 @@ public:
         auto* panel = new DesktopPanel(properties);
         setContentOwned(panel, true);
         setResizable(true, false);
-        setResizeLimits(720, 550, 1700, 1100);
+        setResizeLimits(1000, 700, 1700, 1100);
         centreWithSize(getWidth(), getHeight());
         addToDesktop();
        #if JUCE_WINDOWS
