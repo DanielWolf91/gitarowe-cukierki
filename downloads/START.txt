@@ -1,0 +1,12 @@
+GITAROWE CUKIERKI — WERSJA TESTOWA WINDOWS x64
+
+1. Rozpakuj ZIP do wybranego folderu na komputerze z Windows 10 lub 11 (64-bit).
+2. Uruchom "Gitarowe Cukierki.exe".
+3. Otwórz "Ustawienia audio" i wybierz interfejs, wejście instrumentu oraz wyjście słuchawkowe.
+4. Wróć do presetu i kliknij "Włącz odsłuch". Zacznij od niskiej głośności.
+
+To wersja testowa bez instalatora i podpisu cyfrowego. Windows może wyświetlić
+ostrzeżenie SmartScreen. Aplikacja nie nagrywa dźwięku; odsłuch startuje wyciszony.
+Widok mikrofonów jest obecnie podglądem interfejsu — Dual IR jeszcze nie działa.
+
+Zgłoszenia błędów: https://github.com/DanielWolf91/gitarowe-cukierki/issues

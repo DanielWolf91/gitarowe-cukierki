@@ -22,6 +22,10 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
+Wersja testowa Windows x64 do pobrania: [ZIP aplikacji](downloads/gitarowe-cukierki-windows-preview-0.1.0.zip).
+Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
+instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
+
 Główny ekran Windows nawiązuje do `docs/ui-mockup.html`: pokazuje pasek modułów,
 preset i podstawowe sterowanie, zdjęcia wzmacniacza i kolumny oraz boczne panele
 mikrofonów. Kontrolki mikrofonów są na razie oznaczonym podglądem. Pełne widoki
