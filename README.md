@@ -22,7 +22,7 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Wersja testowa Windows x64 do pobrania: [ZIP z Dual IR](downloads/gitarowe-cukierki-windows-dual-ir-preview.zip).
+Wersja testowa Windows x64 do pobrania: [ZIP z TONE3000](downloads/gitarowe-cukierki-windows-tone3000-preview.zip).
 Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
 instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
 
@@ -49,7 +49,14 @@ mikrofony mają niezależne włączanie, poziom, panoramę i odwrócenie polaryz
 Do porównania charakterystyk wycisz drugi mikrofon jego przyciskiem zasilania.
 
 Odpowiedzi IR są wbudowanymi modelami syntetycznymi. Import WAV, automatyczne
-wyrównanie fazy, pozostałe efekty, tuner i usługi online są opisane w `TODO.md`.
+wyrównanie fazy, pozostałe efekty i tuner są opisane w `TODO.md`.
+
+W panelu **TONE3000** podaj **Publishable Key** (`t3k_pub_…`) z ustawień konta.
+Kliknij **Połącz**, skopiuj wyświetlony kod i użyj **Otwórz TONE3000**, aby
+potwierdzić dostęp w przeglądarce. Po zalogowaniu aplikacja wyświetli popularne
+brzmienia, a wyszukiwarka filtruje katalog NAM A2. Sesja działa do wygaśnięcia
+lub zamknięcia aplikacji. Tokeny pozostają w pamięci procesu. Odtwarzanie modeli
+z katalogu i wyszukiwanie nagraniem są w przygotowaniu.
 
 Do kompilacji potrzebne są CMake 3.22 lub nowszy, kompilator C++20 i JUCE 8.0.12. CMake pobiera przypiętą
 wersję JUCE przy pierwszej konfiguracji. Można wskazać lokalną kopię źródeł przez

@@ -34,7 +34,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [ ] P3-005 Wdrożyć parametryczne modele warunkowe (Conditioned Multi-Knob Capture dla kostek overdrive z płynną gałką Gain/Tone).
 
 ## P4 — Integracja z Portalem TONE3000 i Tone2Vec (`neural-capture-tone3000`)
-- [ ] P4-001 Podpiąć transport HTTP i lokalny odbiornik loopback / Device Flow QR pod gotowy moduł PKCE `S256` (`Tone3000ApiHelper`).
+- [ ] P4-001 Podpiąć logowanie i katalog TONE3000. *(W toku — aplikacja Windows używa Device Flow z Publishable Key, otwiera aktywację w przeglądarce i wyszukuje brzmienia NAM A2. Sesja działa w pamięci. Pozostały weryfikacja z rzeczywistym kontem, wznowienie sesji i osobny przepływ z PKCE.)*
 - [ ] P4-002 Wdrożyć przepływy `prompt=select_tone` (`architecture=2`, `calibrated=true`, `preview=true`) i `prompt=load_tone`.
 - [ ] P4-003 Zsynchronizować bibliotekę użytkownika (`/tones/favorited`, `/downloaded`, `/created`, `/trending`, `/latest`) z lokalnym cache offline.
 - [ ] P4-004 Wdrożyć skaner dyskowy rozpoznający lokalne pliki `.nam` i `.wav` po hashu zawartości (`GET /api/v1/models/lookup?content_hash=...`).

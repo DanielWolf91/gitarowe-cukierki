@@ -4,6 +4,7 @@
 #include <BinaryData.h>
 #if JUCE_WINDOWS
 #include "StudioView.hpp"
+#include "Tone3000Access.hpp"
 #endif
 
 namespace gc::desktop {
@@ -360,6 +361,7 @@ private:
 #if JUCE_WINDOWS
         if (studio_ != nullptr) {
             studio_->setVisible(!visible);
+            tone3000_.requestUpdate();
             setRigControlsVisible(false);
             for (auto* control : { static_cast<juce::Component*>(&audioButton_),
                                   static_cast<juce::Component*>(&title_),
@@ -425,7 +427,17 @@ private:
     void handleStudioCommand(const juce::var& message) {
         const auto command = message.getProperty("command", {}).toString();
         const auto value = message.getProperty("value", {});
-        if (command == "cabMic") {
+        if (command == "toneConnect" && value.isString()) {
+            tone3000_.connect(value.toString());
+        } else if (command == "toneDisconnect") {
+            tone3000_.disconnect();
+        } else if (command == "toneActivate" && tone3000_.hasUserCode()) {
+            juce::URL{Tone3000Access::activationUrl}.launchInDefaultBrowser();
+        } else if (command == "toneCopyCode" && tone3000_.hasUserCode()) {
+            juce::SystemClipboard::copyTextToClipboard(tone3000_.userCode());
+        } else if (command == "toneSearch" && value.isString()) {
+            tone3000_.search(value.toString());
+        } else if (command == "cabMic") {
             const auto index = value.getProperty("index", {});
             const auto enabled = value.getProperty("enabled", {});
             const auto inverted = value.getProperty("inverted", {});
@@ -449,6 +461,7 @@ private:
                                       static_cast<bool>(enabled), static_cast<bool>(inverted)});
         } else if (command == "ready") {
             studioReady_ = true;
+            tone3000_.requestUpdate();
         } else if (command == "settings") {
             audioButton_.triggerClick();
         } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_) {
@@ -472,6 +485,13 @@ private:
 #endif
 
     void timerCallback() override {
+#if JUCE_WINDOWS
+        tone3000_.tick();
+        if (studio_ != nullptr && studioReady_ && !showingSettings_) {
+            if (const auto update = tone3000_.takeUpdate())
+                studio_->emitEventIfBrowserIsVisible("toneState", *update);
+        }
+#endif
         inputMeter_.update(callback_.rig.inputPeak());
         outputMeter_.update(callback_.rig.outputPeak());
         refreshStatus();
@@ -492,6 +512,7 @@ private:
     bool showingSettings_{false};
     bool initialised_{false};
 #if JUCE_WINDOWS
+    Tone3000Access tone3000_;
     std::unique_ptr<StudioView> studio_;
     bool studioReady_{false};
     bool ampPlaying_{true};

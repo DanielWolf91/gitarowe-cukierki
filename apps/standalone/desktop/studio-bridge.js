@@ -9,6 +9,11 @@
     '.gc-audio-controls button:disabled { opacity: .5; }',
     '.gc-audio-controls button[aria-pressed="true"] { border-color: #e8b37c; color: #e8b37c; }',
     '.gc-audio-status { white-space: nowrap; font-size: 10px; }',
+    '.gc-tone-form { display: flex; flex-wrap: wrap; gap: .5rem; }',
+    '.gc-tone-form[hidden] { display: none; }',
+    '.gc-tone-form input { flex: 1 1 12rem; min-width: 0; background: #101113; border: 1px solid #52525b; border-radius: 6px; padding: 6px 9px; }',
+    '.gc-tone-form button { border: 1px solid #52525b; border-radius: 6px; padding: 6px 9px; }',
+    '.gc-tone-form button:disabled { opacity: .5; }',
     '@media (max-width: 1150px) { .gc-audio-status { display: none; } }'
   ].join('\n');
   document.head.append(styles);
@@ -110,12 +115,61 @@
   const unavailable = {
     loadIrBtn: 'Wczytywanie własnego IR jest w przygotowaniu.',
     autoAlignBtn: 'Wyrównanie fazy Dual IR jest w przygotowaniu.',
-    t3kSearchBtn: 'Wyszukiwanie w TONE3000 jest w przygotowaniu.',
     vaultCaptureBtn: 'AI Capture jest w przygotowaniu.',
     tunerBtn: 'Tuner sygnału na żywo jest w przygotowaniu.'
   };
   for (const [id, message] of Object.entries(unavailable))
     bindClick(id, () => toast(message));
+
+  const tonePanel = byId('t3kSearchBtn').parentElement.parentElement;
+  tonePanel.innerHTML = `
+    <h2 class="text-sm font-bold text-white">TONE3000</h2>
+    <form class="gc-tone-form" data-tone="connect">
+      <input type="text" placeholder="t3k_pub_…" aria-label="Publishable Key TONE3000"
+             maxlength="256" autocomplete="off" spellcheck="false" required>
+      <button type="submit">Połącz</button>
+    </form>
+    <div class="gc-tone-form" data-tone="activate" hidden>
+      <strong data-tone="code"></strong>
+      <button type="button" data-tone="copy">Kopiuj kod</button>
+      <button type="button" data-tone="open">Otwórz TONE3000</button>
+    </div>
+    <form class="gc-tone-form" data-tone="search" hidden>
+      <input type="search" placeholder="Szukaj brzmienia NAM A2" aria-label="Szukaj brzmienia NAM A2" maxlength="100">
+      <button type="submit">Szukaj</button>
+    </form>
+    <div class="gc-tone-form" data-tone="session" hidden>
+      <button type="button" data-tone="disconnect">Rozłącz</button>
+    </div>
+    <p class="text-xs text-zinc-400" role="status" data-tone="status">Połącz konto za pomocą Publishable Key.</p>
+    <ul class="space-y-2 text-xs" data-tone="results"></ul>`;
+  const tone = name => tonePanel.querySelector('[data-tone="' + name + '"]');
+  for (const [form, command] of [['connect', 'toneConnect'], ['search', 'toneSearch']]) {
+    tone(form).addEventListener('submit', event => {
+      event.preventDefault();
+      const input = tone(form).querySelector('input');
+      send(command, input.value);
+      if (form === 'connect') input.value = '';
+    });
+  }
+  for (const [button, command] of [['copy', 'toneCopyCode'], ['open', 'toneActivate'], ['disconnect', 'toneDisconnect']])
+    tone(button).addEventListener('click', () => send(command));
+  backend.addEventListener('toneState', state => {
+    tone('connect').hidden = state.connected || state.pending;
+    tone('activate').hidden = !state.code;
+    tone('session').hidden = !state.connected && !state.pending && !state.busy;
+    tone('search').hidden = !state.connected;
+    tone('code').textContent = state.code;
+    tone('status').textContent = state.status;
+    tone('connect').querySelector('button').disabled = state.busy;
+    tone('search').querySelector('button').disabled = state.busy;
+    const titles = state.results.map(title => {
+      const entry = document.createElement('li');
+      entry.textContent = title;
+      return entry;
+    });
+    tone('results').replaceChildren(...titles);
+  });
 
   const phaseB = byId('phaseBtnA').cloneNode(true);
   phaseB.id = 'phaseBtnB';

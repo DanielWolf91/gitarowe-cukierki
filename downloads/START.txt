@@ -16,4 +16,10 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 Każdy mikrofon ma własny wbudowany model IR, poziom, panoramę i polaryzację.
 Import plików WAV i Auto-Phase są w przygotowaniu.
 
+TONE3000
+Otwórz panel TONE3000 i podaj Publishable Key (t3k_pub_…) z ustawień konta.
+Kliknij Połącz, skopiuj kod, otwórz TONE3000 i potwierdź dostęp w przeglądarce.
+Po zalogowaniu możesz przeglądać katalog. Sesja jest przechowywana w pamięci
+do zamknięcia aplikacji lub wygaśnięcia dostępu.
+
 Zgłoszenia błędów: https://github.com/DanielWolf91/gitarowe-cukierki/issues
