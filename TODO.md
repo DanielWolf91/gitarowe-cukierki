@@ -6,7 +6,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [x] P0-001 Zbudować modułową strukturę CMake (`dsp_core`, `ir_engine`, `neural_capture`, `tone3000_client`, `midi_engine`, `vst_host`) z testami `ctest`. *(Done — zweryfikowano kompilację Desktop i wariant Portable Android bez hosta VST3)*
 - [x] P0-002 Wdrożyć bezpieczny wątkowo graf sygnałowy `SignalChainGraph`, wygładzanie parametrów `ParameterSmoother`, ochronę FTZ/DAZ oraz kalibrację wejścia w `dBu`. *(Done — 1.40% CPU @ 48 kHz / 64 próbki)*
 - [x] P0-003 Przygotować dwuslotowy mechanizm bezszwowego przełączania scen (*Gapless Scene Crossfade*) bez alokacji w wątku audio. *(Done — test ciągłości 440 Hz bez kliknięć zaliczony)*
-- [ ] P0-004 Podpiąć warstwę Audio I/O Desktop (JUCE 8: ASIO/WASAPI/CoreAudio/ALSA/JACK) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip.
+- [ ] P0-004 Podpiąć warstwę Audio I/O Desktop (JUCE 8: ASIO/WASAPI/CoreAudio/ALSA/JACK) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip. *(W toku — aplikacja JUCE z wyborem urządzenia i bufora, presetem Studio Crunch, miernikami oraz danymi o latencji ze sterownika. Pozostały pomiar pętli i weryfikacja interfejsów oraz platform.)*
 
 ## P1 — Efekty Gitarowe i Basowe Klasy Studio (`guitar-bass-dsp-fx`)
 - [x] P1-001 Wdrożyć adaptacyjną bramkę szumów z histerezą sterowaną bezpośrednio z surowego sygnału DI (sidechain przed przesterami). *(Done — `DiHysteresisNoiseGate` + testy jednostkowe)*

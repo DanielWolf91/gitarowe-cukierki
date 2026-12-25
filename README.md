@@ -18,7 +18,66 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 - `neural-capture-tone3000` — profilowanie AI oraz integracja z API TONE3000 i Tone2Vec.
 - `midi-stage-performance` — kontrolery MIDI/BLE-MIDI, tryb sceniczny i host VST3.
 
-## Budowanie i Weryfikacja (`CMake` + `CTest`)
+## Pierwsza wersja desktopowa
+
+Studio Crunch przetwarza jedno wejście instrumentu i wysyła sygnał na wybrane wyjścia.
+Tor zawiera bramkę szumów, overdrive ADAA i kolumnę z syntetyczną odpowiedzią impulsową.
+Panel udostępnia regulację Drive i wyjścia, bypass całego toru oraz mierniki w dBFS.
+
+Do kompilacji potrzebne są CMake 3.22 lub nowszy, kompilator C++20 i JUCE 8.0.12. CMake pobiera przypiętą
+wersję JUCE przy pierwszej konfiguracji. Można wskazać lokalną kopię źródeł przez
+`-DFETCHCONTENT_SOURCE_DIR_JUCE=/ścieżka/do/JUCE`.
+
+### Windows x64
+
+Zainstaluj Visual Studio 2022 lub Build Tools 2022 z pakietem **Desktop development with C++**
+i Windows SDK. W terminalu, w katalogu repozytorium, uruchom:
+
+```powershell
+cmake --preset windows-x64
+cmake --build --preset windows-x64 --parallel
+ctest --preset windows-x64
+```
+
+Plik `Gitarowe Cukierki.exe` znajdziesz w
+`build/windows-x64/apps/standalone/desktop/gitarowe_cukierki_artefacts/Release`.
+W **Ustawieniach audio** wybierz **Windows Audio** (WASAPI), wejście interfejsu i wyjście
+słuchawkowe. Jeśli wejście jest niedostępne, sprawdź dostęp aplikacji klasycznych do
+mikrofonu w ustawieniach prywatności systemu Windows.
+
+### Linux
+
+Na Debianie i Ubuntu przygotuj zależności:
+
+```bash
+sudo apt install build-essential cmake pkg-config libasound2-dev libfreetype-dev \
+  libfontconfig1-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+  libxcursor-dev libxrender-dev
+```
+
+```bash
+cmake -S . -B build -DGC_BUILD_DESKTOP_APP=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --target gitarowe_cukierki --parallel
+```
+
+W typowej kompilacji na Linuksie plik wykonywalny to
+`build/apps/standalone/desktop/gitarowe_cukierki_artefacts/Release/Gitarowe Cukierki`.
+Na Linuksie można włączyć też JACK przez `-DGC_DESKTOP_JACK=ON`.
+Potrzebne są nagłówki JACK, np. z pakietu `libjack-jackd2-dev`, i działający serwer JACK.
+Rdzeń i demo konsolowe nadal można budować bez JUCE, pozostawiając domyślne
+`GC_BUILD_DESKTOP_APP=OFF`.
+
+Podłącz gitarę do wejścia Hi-Z i słuchawki do interfejsu. W **Ustawieniach audio**
+wybierz urządzenie, kanał wejściowy oraz wyjścia. Ustaw częstotliwość na 48 kHz
+i bufor na 128 próbek, jeśli urządzenie oferuje te wartości. Wróć do presetu i kliknij
+**Włącz odsłuch**. Odsłuch startuje wyciszony i wycisza się przy zmianie urządzenia.
+Na pasku stanu zobaczysz aktualny czas bufora oraz, gdy sterownik dostarcza te dane,
+zgłoszone opóźnienie wejścia i wyjścia. Pomiar fizycznej pętli audio nadal jest w planie.
+
+Build desktopowy korzysta z JUCE. Warunki jego dystrybucji opisuje
+[licencja JUCE](https://github.com/juce-framework/JUCE/blob/8.0.12/LICENSE.md).
+
+## Budowanie i weryfikacja rdzenia (`CMake` + `CTest`)
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release

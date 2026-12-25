@@ -11,7 +11,13 @@ else()
     option(GC_ENABLE_DESKTOP_VST_HOST "Enable desktop external VST3 plugin hosting" ON)
 endif()
 
-add_compile_options(-Wall -Wextra -Wpedantic)
+if(MSVC)
+    add_compile_options(/W4 /utf-8)
+else()
+    add_compile_options(
+        "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic>"
+    )
+endif()
 
 # 1. Portable Real-Time DSP Core (Desktop + Android Oboe compatible)
 add_library(gc_dsp_core INTERFACE)
@@ -81,3 +87,20 @@ target_link_libraries(gc_dsp_tests PRIVATE
     gc_vst_host
 )
 add_test(NAME GitaroweCukierkiDspSuite COMMAND gc_dsp_tests)
+
+add_executable(gc_desktop_rig_tests tests/desktop_rig_tests.cpp)
+target_include_directories(gc_desktop_rig_tests PRIVATE apps/standalone/desktop)
+target_link_libraries(gc_desktop_rig_tests PRIVATE gc_ir_engine)
+add_test(NAME GitaroweCukierkiDesktopRig COMMAND gc_desktop_rig_tests)
+
+option(GC_BUILD_DESKTOP_APP "Build the JUCE desktop guitar rig" OFF)
+if(GC_BUILD_DESKTOP_APP)
+    if(ANDROID OR IOS)
+        message(FATAL_ERROR "The desktop guitar rig requires a desktop platform.")
+    endif()
+    if(CMAKE_VERSION VERSION_LESS 3.22)
+        message(FATAL_ERROR "The JUCE desktop guitar rig requires CMake 3.22 or newer.")
+    endif()
+    enable_language(C)
+    add_subdirectory(apps/standalone/desktop)
+endif()

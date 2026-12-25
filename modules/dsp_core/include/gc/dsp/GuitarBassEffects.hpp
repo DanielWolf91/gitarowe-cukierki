@@ -147,9 +147,10 @@ private:
  */
 class OverdriveAdaaNode final : public IAudioNode {
 public:
+    OverdriveAdaaNode() noexcept { makeupGain_.reset(0.5f); }
+
     void setParameters(float driveDb, float tightHz, float toneHz, float cleanBlend = 0.0f) noexcept {
-        driveGain_.setTarget(dbToLinear(std::clamp(driveDb, 0.0f, 36.0f)));
-        makeupGain_ = 1.0f / std::sqrt(std::max(1.0f, dbToLinear(driveDb * 0.5f)));
+        setDriveDb(driveDb);
         tightHz_ = tightHz;
         toneHz_ = toneHz;
         cleanBlend_ = std::clamp(cleanBlend, 0.0f, 1.0f);
@@ -161,9 +162,16 @@ public:
         }
     }
 
+    void setDriveDb(float driveDb) noexcept {
+        driveGain_.setTarget(dbToLinear(std::clamp(driveDb, 0.0f, 36.0f)));
+        makeupGain_.setTarget(1.0f / std::sqrt(std::max(1.0f, dbToLinear(driveDb * 0.5f))));
+    }
+
     void prepare(double sampleRate, std::size_t /*maxBlockSize*/) noexcept override {
         driveGain_.prepare(sampleRate, 8.0f);
         driveGain_.reset(driveGain_.getTarget() > 0.0f ? driveGain_.getTarget() : dbToLinear(12.0f));
+        makeupGain_.prepare(sampleRate, 8.0f);
+        makeupGain_.reset(makeupGain_.getTarget());
         dcCoeff_ = 1.0 - (2.0 * std::numbers::pi * 15.0 / sampleRate);
         for (std::size_t ch = 0; ch < 2; ++ch) {
             preTightHpf_[ch].prepare(sampleRate, tightHz_, 0.7071f, TptSvfFilter::Mode::HighPass);
@@ -188,6 +196,7 @@ public:
         const std::size_t channels = std::min<std::size_t>(block.numChannels, 2);
         for (std::size_t i = 0; i < block.numSamples; ++i) {
             const double gain = static_cast<double>(driveGain_.getNextValue());
+            const double makeup = static_cast<double>(makeupGain_.getNextValue());
             for (std::size_t ch = 0; ch < channels; ++ch) {
                 const double dry = static_cast<double>(block.channels[ch][i]);
                 const double tight = preTightHpf_[ch].processSample(dry);
@@ -210,7 +219,7 @@ public:
                 dcPrevIn_[ch] = clipped;
                 dcPrevOut_[ch] = dcFree;
 
-                const double shaped = postToneLpf_[ch].processSample(dcFree) * static_cast<double>(makeupGain_);
+                const double shaped = postToneLpf_[ch].processSample(dcFree) * makeup;
                 const double mixed = static_cast<double>(cleanBlend_) * dry +
                                      (1.0 - static_cast<double>(cleanBlend_)) * shaped;
                 block.channels[ch][i] = static_cast<float>(mixed);
@@ -226,7 +235,7 @@ private:
     }
 
     ParameterSmoother driveGain_;
-    float makeupGain_{0.5f};
+    ParameterSmoother makeupGain_;
     float tightHz_{140.0f};
     float toneHz_{4200.0f};
     float cleanBlend_{0.0f};
