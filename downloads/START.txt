@@ -5,8 +5,12 @@ GITAROWE CUKIERKI — WERSJA TESTOWA WINDOWS x64
 3. Otwórz "Ustawienia audio" i wybierz interfejs, wejście instrumentu oraz wyjście słuchawkowe.
 4. Wróć do presetu i kliknij "Włącz odsłuch". Zacznij od niskiej głośności.
 
-To wersja testowa bez instalatora i podpisu cyfrowego. Windows może wyświetlić
-ostrzeżenie SmartScreen. Aplikacja nie nagrywa dźwięku; odsłuch startuje wyciszony.
-Widok mikrofonów jest obecnie podglądem interfejsu — Dual IR jeszcze nie działa.
+To wersja testowa bez instalatora i podpisu cyfrowego. Odsłuch startuje wyciszony.
+Nowy ekran wymaga Microsoft Edge WebView2 Runtime. Jeżeli widzisz starszy ekran,
+zainstaluj WebView2 Runtime i uruchom aplikację ponownie:
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+Podpięte do dźwięku są Input, Gate, Gain, Output, bypass i odsłuch. Mikrofony,
+pozostałe efekty i panele usług nadal pokazują interakcje makiety.
 
 Zgłoszenia błędów: https://github.com/DanielWolf91/gitarowe-cukierki/issues

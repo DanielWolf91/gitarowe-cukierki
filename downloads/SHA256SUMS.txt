@@ -1,1 +1,2 @@
 ef38c649c15839315781f0ef55fdaa334b277c3fe60f71a9954d3c796e04d9f6  gitarowe-cukierki-windows-preview-0.1.0.zip
+558449ea5a5ccd3f7cb7f0c387e8dec7052b13ce8f09debf2170f0e24f212d5d  gitarowe-cukierki-windows-studio-preview.zip

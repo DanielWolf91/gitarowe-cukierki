@@ -2,6 +2,9 @@
 #include "DeviceSettings.hpp"
 
 #include <BinaryData.h>
+#if JUCE_WINDOWS
+#include "StudioView.hpp"
+#endif
 
 namespace gc::desktop {
 namespace {
@@ -149,6 +152,16 @@ public:
 
         addChildComponent(settings_);
 
+#if JUCE_WINDOWS
+        if (StudioView::isSupported()) {
+            studio_ = std::make_unique<StudioView>([this](const juce::var& message) {
+                handleStudioCommand(message);
+            });
+            addAndMakeVisible(*studio_);
+            setRigControlsVisible(false);
+            studio_->load();
+        }
+#endif
         setSize(1280, 820);
         startTimerHz(30);
     }
@@ -262,6 +275,12 @@ public:
     }
 
     void resized() override {
+#if JUCE_WINDOWS
+        if (studio_ != nullptr) {
+            studio_->setBounds(getLocalBounds());
+            if (!showingSettings_) return;
+        }
+#endif
         auto layout = getLocalBounds().reduced(20, 0);
         auto header = layout.removeFromTop(50);
         title_.setBounds(header.removeFromRight(185));
@@ -337,12 +356,27 @@ private:
         audioButton_.setButtonText(visible ? u8"Wróć do presetu" : u8"Ustawienia audio");
         settings_.setVisible(visible);
         settings_.setEnabled(initialised_);
+        setRigControlsVisible(!visible);
+#if JUCE_WINDOWS
+        if (studio_ != nullptr) {
+            studio_->setVisible(!visible);
+            setRigControlsVisible(false);
+            for (auto* control : { static_cast<juce::Component*>(&audioButton_),
+                                  static_cast<juce::Component*>(&title_),
+                                  static_cast<juce::Component*>(&status_),
+                                  static_cast<juce::Component*>(&format_) })
+                control->setVisible(visible);
+        }
+#endif
+        resized();
+        repaint();
+    }
+
+    void setRigControlsVisible(bool visible) {
         for (auto* control : std::array<juce::Component*, 10>{
                  &presetTitle_, &chain_, &drive_, &driveLabel_, &output_, &outputLabel_,
                  &bypass_, &monitor_, &inputMeter_, &outputMeter_})
-            control->setVisible(!visible);
-        resized();
-        repaint();
+            control->setVisible(visible);
     }
 
     void refreshStatus() {
@@ -374,7 +408,46 @@ private:
             status_.setText(message, juce::dontSendNotification);
             format_.setText(openError_, juce::dontSendNotification);
         }
+#if JUCE_WINDOWS
+        if (studio_ != nullptr && studioReady_ && !showingSettings_) {
+            auto state = std::make_unique<juce::DynamicObject>();
+            state->setProperty("ready", ready && ampPlaying_);
+            state->setProperty("monitoring", monitoring);
+            state->setProperty("inputPeak", callback_.rig.inputPeak());
+            state->setProperty("outputPeak", callback_.rig.outputPeak());
+            state->setProperty("status", ready ? format_.getText() : status_.getText());
+            studio_->emitEventIfBrowserIsVisible("studioState", juce::var(state.release()));
+        }
+#endif
     }
+
+#if JUCE_WINDOWS
+    void handleStudioCommand(const juce::var& message) {
+        const auto command = message.getProperty("command", {}).toString();
+        const auto value = message.getProperty("value", {});
+        if (command == "ready") {
+            studioReady_ = true;
+        } else if (command == "settings") {
+            audioButton_.triggerClick();
+        } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_) {
+            callback_.rig.setMonitoring(!callback_.rig.isMonitoring());
+        } else if (command == "bypass" && value.isBool()) {
+            callback_.rig.setBypass(static_cast<bool>(value));
+        } else if (command == "gateEnabled" && value.isBool()) {
+            callback_.rig.setGateEnabled(static_cast<bool>(value));
+        } else if (command == "ampPlaying" && value.isBool()) {
+            ampPlaying_ = static_cast<bool>(value);
+            if (!ampPlaying_) callback_.rig.setMonitoring(false);
+        } else if (value.isDouble() || value.isInt()) {
+            const auto number = static_cast<float>(value);
+            if (!std::isfinite(number)) return;
+            if (command == "drive") callback_.rig.setDriveDb(std::clamp(number, 0.0f, 30.0f));
+            if (command == "input") callback_.rig.setInputDb(std::clamp(number, -12.0f, 12.0f));
+            if (command == "gate") callback_.rig.setGateDb(std::clamp(number, -90.0f, -20.0f));
+            if (command == "output") callback_.rig.setOutputDb(std::clamp(number, -60.0f, 0.0f));
+        }
+    }
+#endif
 
     void timerCallback() override {
         inputMeter_.update(callback_.rig.inputPeak());
@@ -396,6 +469,11 @@ private:
     juce::String openError_;
     bool showingSettings_{false};
     bool initialised_{false};
+#if JUCE_WINDOWS
+    std::unique_ptr<StudioView> studio_;
+    bool studioReady_{false};
+    bool ampPlaying_{true};
+#endif
 };
 
 class DesktopWindow final : public juce::DocumentWindow {

@@ -88,13 +88,40 @@ bool checkCrunchAndInvalidSamples() {
     return ok;
 }
 
+bool checkInputAndGateControls() {
+    gc::desktop::DesktopRig rig;
+    AudioBuffers audio;
+    for (std::size_t i = 0; i < audio.input.size(); ++i)
+        audio.input[i] = 0.02f * std::sin(static_cast<float>(i) * 0.11f);
+    rig.setOutputDb(0.0f);
+    rig.setGateDb(-20.0f);
+    rig.prepare(48000.0);
+    rig.setMonitoring(true);
+    audio.render(rig, audio.input.data());
+    audio.render(rig, audio.input.data());
+    bool ok = check(std::all_of(audio.left.begin(), audio.left.end(),
+                                [](float sample) { return std::abs(sample) < 0.00001f; }),
+                    "A closed gate should suppress a quiet instrument after the amp settles.");
+
+    rig.setGateEnabled(false);
+    audio.render(rig, audio.input.data());
+    const auto untrimmed = rig.outputPeak();
+    ok &= check(untrimmed > 0.001f, "Disabling the gate should let a quiet instrument through.");
+    rig.setInputDb(-12.0f);
+    for (int block = 0; block < 16; ++block)
+        audio.render(rig, audio.input.data());
+    ok &= check(rig.outputPeak() < untrimmed * 0.65f, "Input trim should attenuate the processed signal.");
+    return ok;
+}
+
 } // namespace
 
 int main() {
     const bool routingOk = checkRoutingAndMonitoring();
     const bool crunchOk = checkCrunchAndInvalidSamples();
-    if (routingOk && crunchOk) {
-        std::cout << "Desktop rig routing, monitor, bypass, meters and drive checks passed.\n";
+    const bool inputAndGateOk = checkInputAndGateControls();
+    if (routingOk && crunchOk && inputAndGateOk) {
+        std::cout << "Desktop rig routing, monitor, bypass, meters, drive, input and gate checks passed.\n";
         return EXIT_SUCCESS;
     }
     return EXIT_FAILURE;

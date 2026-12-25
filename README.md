@@ -22,18 +22,26 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Wersja testowa Windows x64 do pobrania: [ZIP aplikacji](downloads/gitarowe-cukierki-windows-preview-0.1.0.zip).
+Wersja testowa Windows x64 do pobrania: [ZIP aplikacji](downloads/gitarowe-cukierki-windows-studio-preview.zip).
 Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
 instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
 
-Główny ekran Windows nawiązuje do `docs/ui-mockup.html`: pokazuje pasek modułów,
-preset i podstawowe sterowanie, zdjęcia wzmacniacza i kolumny oraz boczne panele
-mikrofonów. Kontrolki mikrofonów są na razie oznaczonym podglądem. Pełne widoki
-makiety i działający Dual IR są zapisane jako dalsze prace w `TODO.md`.
+Główny ekran Windows ładuje `docs/ui-mockup.html` z zasobów aplikacji przez
+Microsoft Edge WebView2 Runtime. Połączenie internetowe do wyświetlenia makiety
+jest zbędne. Gdy WebView2 jest niedostępny, otwiera się podstawowy ekran JUCE.
+Przy zmianach klas Tailwind w makiecie odśwież dołączony arkusz:
+
+```bash
+npx --yes tailwindcss@3.4.17 --content docs/ui-mockup.html --minify --output apps/standalone/desktop/studio.css
+```
 
 Studio Crunch przetwarza jedno wejście instrumentu i wysyła sygnał na wybrane wyjścia.
 Tor zawiera bramkę szumów, overdrive ADAA i kolumnę z syntetyczną odpowiedzią impulsową.
-Panel udostępnia regulację Drive i wyjścia, bypass całego toru oraz mierniki w dBFS.
+W widoku makiety z torem połączone są Input, Gate, Gain wzmacniacza (Drive),
+Output, bypass, odsłuch oraz mierniki. Ustawienia otwierają wybór urządzenia
+w JUCE. Pozostałe efekty, Dual IR, tuner czy usługi online wymagają podpięcia
+do silnika aplikacji. Zmiana wzmacniacza w makiecie wybiera jego wygląd i
+wartość Drive, a tor korzysta ze wspólnej symulacji Studio Crunch.
 
 Do kompilacji potrzebne są CMake 3.22 lub nowszy, kompilator C++20 i JUCE 8.0.12. CMake pobiera przypiętą
 wersję JUCE przy pierwszej konfiguracji. Można wskazać lokalną kopię źródeł przez

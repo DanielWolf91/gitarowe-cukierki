@@ -18,6 +18,9 @@ public:
     static constexpr float defaultOutputDb = -18.0f;
 
     void setDriveDb(float value) noexcept { driveDb_.store(value, std::memory_order_relaxed); }
+    void setInputDb(float value) noexcept { inputDb_.store(value, std::memory_order_relaxed); }
+    void setGateDb(float value) noexcept { gateDb_.store(value, std::memory_order_relaxed); }
+    void setGateEnabled(bool value) noexcept { gateEnabled_.store(value, std::memory_order_relaxed); }
     void setOutputDb(float value) noexcept { outputDb_.store(value, std::memory_order_relaxed); }
     void setBypass(bool value) noexcept { bypass_.store(value, std::memory_order_relaxed); }
     void setMonitoring(bool value) noexcept { monitoring_.store(value, std::memory_order_relaxed); }
@@ -28,7 +31,8 @@ public:
     // Called at device start, before any render callbacks.
     void prepare(double sampleRate) noexcept {
         sampleRate_ = sampleRate;
-        gate_.setThresholds(-55.0f, 8.0f);
+        appliedGateDb_ = gateDb_.load(std::memory_order_relaxed);
+        gate_.setThresholds(appliedGateDb_, 8.0f);
         gate_.prepare(sampleRate, blockSize);
         drive_.setParameters(driveDb_.load(std::memory_order_relaxed), 120.0f, 5300.0f, 0.05f);
         drive_.prepare(sampleRate, blockSize);
@@ -39,6 +43,10 @@ public:
         mix_.reset(bypass_.load(std::memory_order_relaxed) ? 0.0f : 1.0f);
         level_.prepare(sampleRate, 8.0f);
         level_.reset(dsp::dbToLinear(outputDb_.load(std::memory_order_relaxed)));
+        inputLevel_.prepare(sampleRate, 8.0f);
+        inputLevel_.reset(dsp::dbToLinear(inputDb_.load(std::memory_order_relaxed)));
+        gateMix_.prepare(sampleRate, 4.0f);
+        gateMix_.reset(gateEnabled_.load(std::memory_order_relaxed) ? 1.0f : 0.0f);
         monitor_.prepare(sampleRate, 3.0f);
         monitor_.reset(0.0f);
         stop();
@@ -63,6 +71,13 @@ public:
 
         const dsp::ScopedDenormalGuard noDenormals;
         drive_.setDriveDb(driveDb_.load(std::memory_order_relaxed));
+        const auto gateDb = gateDb_.load(std::memory_order_relaxed);
+        if (gateDb != appliedGateDb_) {
+            gate_.setThresholds(gateDb);
+            appliedGateDb_ = gateDb;
+        }
+        gateMix_.setTarget(gateEnabled_.load(std::memory_order_relaxed) ? 1.0f : 0.0f);
+        inputLevel_.setTarget(dsp::dbToLinear(inputDb_.load(std::memory_order_relaxed)));
         level_.setTarget(dsp::dbToLinear(outputDb_.load(std::memory_order_relaxed)));
         mix_.setTarget(bypass_.load(std::memory_order_relaxed) ? 0.0f : 1.0f);
         monitor_.setTarget(isMonitoring() ? 1.0f : 0.0f);
@@ -84,6 +99,8 @@ public:
             float* wetChannel = wet_.data();
             const dsp::AudioBlockView block{&wetChannel, 1, count, dry_.data()};
             gate_.process(block);
+            for (std::size_t i = 0; i < count; ++i)
+                wet_[i] = std::lerp(dry_[i], wet_[i], gateMix_.getNextValue()) * inputLevel_.getNextValue();
             drive_.process(block);
             cab_.process(block);
 
@@ -136,7 +153,10 @@ private:
     dsp::DiHysteresisNoiseGate gate_;
     dsp::OverdriveAdaaNode drive_;
     ir::ZeroLatencyCabIrNode cab_;
-    dsp::ParameterSmoother mix_, level_, monitor_;
+    dsp::ParameterSmoother mix_, level_, monitor_, inputLevel_, gateMix_;
+    float appliedGateDb_{-55.0f};
+    std::atomic<float> inputDb_{0.0f}, gateDb_{-55.0f};
+    std::atomic<bool> gateEnabled_{true};
     std::atomic<float> driveDb_{defaultDriveDb}, outputDb_{defaultOutputDb};
     std::atomic<float> inputPeak_{0.0f}, outputPeak_{0.0f};
     std::atomic<bool> monitoring_{false}, bypass_{false};
