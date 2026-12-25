@@ -4,13 +4,16 @@ GITAROWE CUKIERKI — WERSJA TESTOWA WINDOWS x64
 2. Uruchom "Gitarowe Cukierki.exe".
 3. Otwórz "Ustawienia audio" i wybierz interfejs, wejście instrumentu oraz wyjście słuchawkowe.
 4. Wróć do presetu i kliknij "Włącz odsłuch". Zacznij od niskiej głośności.
+5. Otwórz widok kolumny, wyłącz Bypass i zagraj. Wyłącz na chwilę MIC B.
+   Przeciągnij MIC A albo przesuń Position z 0 do 1. Krawędź brzmi ciemniej.
+   Włącz MIC B i powtórz próbę po wyłączeniu MIC A.
 
 To wersja testowa bez instalatora i podpisu cyfrowego. Odsłuch startuje wyciszony.
 Nowy ekran wymaga Microsoft Edge WebView2 Runtime. Jeżeli widzisz starszy ekran,
 zainstaluj WebView2 Runtime i uruchom aplikację ponownie:
 https://developer.microsoft.com/microsoft-edge/webview2/
 
-Podpięte do dźwięku są Input, Gate, Gain, Output, bypass i odsłuch. Mikrofony,
-pozostałe efekty i panele usług nadal pokazują interakcje makiety.
+Każdy mikrofon ma własny wbudowany model IR, poziom, panoramę i polaryzację.
+Import plików WAV i Auto-Phase są w przygotowaniu.
 
 Zgłoszenia błędów: https://github.com/DanielWolf91/gitarowe-cukierki/issues

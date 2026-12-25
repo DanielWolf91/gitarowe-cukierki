@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gc/dsp/GuitarBassEffects.hpp"
-#include "gc/ir/IrEngine.hpp"
+#include "CabinetMic.hpp"
 
 #include <algorithm>
 #include <array>
@@ -11,9 +11,12 @@
 
 namespace gc::desktop {
 
-// Mono instrument input, mirrored to the selected output channels.
+// Mono instrument input with a stereo cabinet mix.
 class DesktopRig {
+    static constexpr std::size_t blockSize = 256;
+
 public:
+    using MicSettings = CabinetMic<blockSize>::Settings;
     static constexpr float defaultDriveDb = 14.0f;
     static constexpr float defaultOutputDb = -18.0f;
 
@@ -23,6 +26,10 @@ public:
     void setGateEnabled(bool value) noexcept { gateEnabled_.store(value, std::memory_order_relaxed); }
     void setOutputDb(float value) noexcept { outputDb_.store(value, std::memory_order_relaxed); }
     void setBypass(bool value) noexcept { bypass_.store(value, std::memory_order_relaxed); }
+    void setMic(std::size_t mic, MicSettings settings) noexcept {
+        if (mic >= mics_.size()) return;
+        mics_[mic].set(settings);
+    }
     void setMonitoring(bool value) noexcept { monitoring_.store(value, std::memory_order_relaxed); }
     bool isMonitoring() const noexcept { return monitoring_.load(std::memory_order_relaxed); }
     float inputPeak() const noexcept { return inputPeak_.load(std::memory_order_relaxed); }
@@ -36,8 +43,8 @@ public:
         gate_.prepare(sampleRate, blockSize);
         drive_.setParameters(driveDb_.load(std::memory_order_relaxed), 120.0f, 5300.0f, 0.05f);
         drive_.prepare(sampleRate, blockSize);
-        cab_.prepare(sampleRate, blockSize);
-        loadStudioCabinet();
+        mics_[0].prepare(sampleRate, false);
+        mics_[1].prepare(sampleRate, true);
 
         mix_.prepare(sampleRate, 4.0f);
         mix_.reset(bypass_.load(std::memory_order_relaxed) ? 0.0f : 1.0f);
@@ -81,6 +88,10 @@ public:
         level_.setTarget(dsp::dbToLinear(outputDb_.load(std::memory_order_relaxed)));
         mix_.setTarget(bypass_.load(std::memory_order_relaxed) ? 0.0f : 1.0f);
         monitor_.setTarget(isMonitoring() ? 1.0f : 0.0f);
+        for (auto& mic : mics_) mic.updateTargets();
+        std::size_t activeOutputs = 0;
+        for (std::size_t channel = 0; channel < channelCount; ++channel)
+            if (outputs[channel] != nullptr) ++activeOutputs;
 
         // Keep short transients visible between UI repaints.
         const auto decay = static_cast<float>(std::exp(-static_cast<double>(sampleCount) / (sampleRate_ * 0.3)));
@@ -102,20 +113,31 @@ public:
             for (std::size_t i = 0; i < count; ++i)
                 wet_[i] = std::lerp(dry_[i], wet_[i], gateMix_.getNextValue()) * inputLevel_.getNextValue();
             drive_.process(block);
-            cab_.process(block);
+            std::fill_n(left_.data(), count, 0.0f);
+            std::fill_n(right_.data(), count, 0.0f);
+            for (auto& mic : mics_)
+                mic.addTo(std::span(wet_).first(count), left_.data(), right_.data());
 
             for (std::size_t i = 0; i < count; ++i) {
-                const auto blended = std::lerp(dry_[i], wet_[i], mix_.getNextValue());
+                const auto mix = mix_.getNextValue();
                 const auto monitor = monitor_.getNextValue();
                 const auto level = level_.getNextValue();
-                const auto output = monitor < 0.0001f
-                    ? 0.0f : std::clamp(blended * level * monitor, -1.0f, 1.0f);
-                outPeak = std::max(outPeak, std::abs(output));
-                wet_[i] = output;
+                const auto output = [&](float wet) {
+                    return monitor < 0.0001f ? 0.0f
+                        : std::clamp(std::lerp(dry_[i], wet * 0.6f, mix) * level * monitor, -1.0f, 1.0f);
+                };
+                if (activeOutputs == 1) left_[i] = right_[i] = (left_[i] + right_[i]) * 0.5f;
+                left_[i] = output(left_[i]);
+                right_[i] = output(right_[i]);
+                if (activeOutputs > 0)
+                    outPeak = std::max({outPeak, std::abs(left_[i]), std::abs(right_[i])});
             }
+            std::size_t outputIndex = 0;
             for (std::size_t channel = 0; channel < channelCount; ++channel) {
-                if (outputs[channel] != nullptr)
-                    std::copy_n(wet_.data(), count, outputs[channel] + offset);
+                if (outputs[channel] != nullptr) {
+                    const auto& samples = outputIndex++ % 2 == 0 ? left_ : right_;
+                    std::copy_n(samples.data(), count, outputs[channel] + offset);
+                }
             }
         }
         publishPeaks(inPeak, outPeak);
@@ -127,32 +149,15 @@ private:
         outputPeak_.store(output, std::memory_order_relaxed);
     }
 
-    void loadStudioCabinet() noexcept {
-        // An original, analytic cabinet response. The coefficients are rebuilt for each device rate.
-        dsp::TptSvfFilter lowCut, highCut, presence;
-        lowCut.prepare(sampleRate_, 95.0f, 0.8f, dsp::TptSvfFilter::Mode::HighPass);
-        highCut.prepare(sampleRate_, 4200.0f, 0.8f, dsp::TptSvfFilter::Mode::LowPass);
-        presence.prepare(sampleRate_, 2100.0f, 0.9f, dsp::TptSvfFilter::Mode::BandPass);
-
-        std::array<float, ir::ZeroLatencyCabIrNode::kMaxHeadTaps> taps{};
-        const auto count = std::clamp(static_cast<std::size_t>(sampleRate_ * 0.006), std::size_t{16}, taps.size());
-        const auto fadeSamples = count / 4;
-        for (std::size_t i = 0; i < count; ++i) {
-            const auto filtered = highCut.processSample(lowCut.processSample(i == 0 ? 1.0 : 0.0));
-            const auto fade = i < count - fadeSamples ? 1.0
-                : static_cast<double>(count - 1 - i) / static_cast<double>(fadeSamples - 1);
-            taps[i] = static_cast<float>((filtered + 0.28 * presence.processSample(filtered)) * fade);
-        }
-        cab_.loadNormalizedImpulse(std::span(taps).first(count));
-    }
-
-    static constexpr std::size_t blockSize = 256;
     static_assert(std::atomic<float>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     double sampleRate_{48000.0};
-    std::array<float, blockSize> dry_{}, wet_{};
+    std::array<float, blockSize> dry_{}, wet_{}, left_{}, right_{};
     dsp::DiHysteresisNoiseGate gate_;
     dsp::OverdriveAdaaNode drive_;
-    ir::ZeroLatencyCabIrNode cab_;
+    std::array<CabinetMic<blockSize>, 2> mics_{
+        CabinetMic<blockSize>{MicSettings{0.30f, 0.08f, 0.0f, 0.0f, true, false}},
+        CabinetMic<blockSize>{MicSettings{0.36f, 0.0f, -2.4f, 0.0f, true, false}}
+    };
     dsp::ParameterSmoother mix_, level_, monitor_, inputLevel_, gateMix_;
     float appliedGateDb_{-55.0f};
     std::atomic<float> inputDb_{0.0f}, gateDb_{-55.0f};

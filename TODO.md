@@ -9,7 +9,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [x] P0-002 Wdrożyć bezpieczny wątkowo graf sygnałowy `SignalChainGraph`, wygładzanie parametrów `ParameterSmoother`, ochronę FTZ/DAZ oraz kalibrację wejścia w `dBu`. *(Done — 1.40% CPU @ 48 kHz / 64 próbki)*
 - [x] P0-003 Przygotować dwuslotowy mechanizm bezszwowego przełączania scen (*Gapless Scene Crossfade*) bez alokacji w wątku audio. *(Done — test ciągłości 440 Hz bez kliknięć zaliczony)*
 - [ ] P0-004 Podpiąć warstwę Audio I/O Windows (JUCE 8: WASAPI, ewentualnie ASIO) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip. *(W toku — aplikacja JUCE z wyborem urządzenia i bufora, presetem Studio Crunch, miernikami oraz danymi o latencji ze sterownika. Pozostały pomiar pętli i weryfikacja na Windows.)*
-- [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — Windows wyświetla makietę bezpośrednio przez WebView2, a ustawienia urządzeń, mierniki, Input, Gate, Drive, Output, bypass i odsłuch mają połączenie z silnikiem. Pozostały niezależne modele wzmacniaczy, zapis presetów, Dual IR i mikrofony w torze audio, efekty, tuner, metronom, MIDI, TONE3000 i AI Capture.)*
+- [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — Windows wyświetla makietę przez WebView2. Podłączono ustawienia urządzeń, mierniki, Input, Gate, Drive, Output, bypass, odsłuch i miks dwóch wbudowanych mikrofonów. Pozostały niezależne modele wzmacniaczy, zapis presetów, import własnych IR, efekty, tuner, metronom, MIDI, TONE3000 i AI Capture.)*
 
 ## P1 — Efekty Gitarowe i Basowe Klasy Studio (`guitar-bass-dsp-fx`)
 - [x] P1-001 Wdrożyć adaptacyjną bramkę szumów z histerezą sterowaną bezpośrednio z surowego sygnału DI (sidechain przed przesterami). *(Done — `DiHysteresisNoiseGate` + testy jednostkowe)*
@@ -22,7 +22,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 ## P2 — Silnik Zewnętrznych IR i Studio Tworzenia Własnych IR (`ir-engine-and-creator`)
 - [ ] P2-001 Wdrożyć loader plików `.wav` (16/24/32-bit float, 44.1–96 kHz) z wysokiej klasy resamplingiem Sinc.
 - [ ] P2-002 Rozbudować `ZeroLatencyCabIrNode` o długi ogon FFT (Non-Uniform Partitioned Convolution do 500 ms przy 0 próbek latencji).
-- [ ] P2-003 Zbudować kompletny mikser Dual IR wykorzystujący wdrożony detektor `analyzePhaseAlignment` (sub-próbkowa korelacja wzajemna i detekcja odwróconej polaryzacji 180°).
+- [ ] P2-003 Zbudować kompletny mikser Dual IR wykorzystujący detektor `analyzePhaseAlignment`. *(W toku — oba wbudowane mikrofony mają własne IR, płynne przejście środek–krawędź, odległość, poziom, panoramę, wyciszenie i zmianę polaryzacji. Pozostało automatyczne wyrównanie fazy, import IR i weryfikacja przez fizyczny interfejs Windows.)*
 - [ ] P2-004 Podpiąć wdrożony silnik `FarinaIrCreator` (sweep wykładniczy + filtr odwrotny + ekstrakcja liniowego IR) pod pełną dekonwolucję FFT i interfejs kreatora pomiarowego.
 - [ ] P2-005 Dodać post-processing wygenerowanych IR (kontrola SNR, konwersja minimum-phase, eksport `.wav` z hashem `ir-content-v1:`).
 

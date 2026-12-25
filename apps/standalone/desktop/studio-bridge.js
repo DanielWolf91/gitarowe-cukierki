@@ -117,6 +117,90 @@
   for (const [id, message] of Object.entries(unavailable))
     bindClick(id, () => toast(message));
 
+  const phaseB = byId('phaseBtnA').cloneNode(true);
+  phaseB.id = 'phaseBtnB';
+  byId('autoAlignBtn').before(phaseB);
+  for (const [index, letter, defaultLevel] of [[0, 'A', 0], [1, 'B', -2.4]]) {
+    const position = byId('mic' + letter + 'PosSlider');
+    const distance = byId('mic' + letter + 'DistSlider');
+    const power = byId('mic' + letter + 'Power');
+    const phase = byId('phaseBtn' + letter);
+    const cells = position.parentElement.parentElement.children;
+    const level = cells[2].querySelector('.ndsp-knob');
+    const pan = cells[3].querySelector('.ndsp-knob');
+    let enabled = true;
+    let inverted = false;
+    let framePending = false;
+    const fraction = control => Number(control.value) / 100;
+    position.setAttribute('aria-label', 'Pozycja mikrofonu ' + letter);
+    distance.setAttribute('aria-label', 'Odległość mikrofonu ' + letter);
+    power.setAttribute('aria-label', 'Mikrofon ' + letter);
+    phase.setAttribute('aria-label', 'Odwróć polaryzację mikrofonu ' + letter);
+
+    function sendMic() {
+      framePending = false;
+      const levelDb = Math.round((Number(level.dataset.norm) * 30 - 24) * 10) / 10;
+      level.nextElementSibling.textContent = levelDb.toFixed(1) + ' dB';
+      send('cabMic', {
+        index, position: fraction(position), distance: fraction(distance), levelDb,
+        pan: Number(pan.dataset.norm) * 2 - 1, enabled, inverted
+      });
+    }
+
+    function queueMic() {
+      if (framePending) return;
+      framePending = true;
+      requestAnimationFrame(sendMic);
+    }
+
+    function syncButtons() {
+      power.setAttribute('aria-pressed', String(enabled));
+      power.style.opacity = enabled ? '1' : '0.5';
+      byId('svgMic' + letter).style.opacity = enabled ? '1' : '0.45';
+      phase.setAttribute('aria-pressed', String(inverted));
+      phase.style.color = inverted ? '#fbbf24' : '';
+    }
+
+    for (const slider of [position, distance]) {
+      const knob = slider.parentElement.querySelector('.ndsp-knob');
+      const syncKnob = () => applyNdspKnob(knob, fraction(slider));
+      syncKnob();
+      slider.addEventListener('input', () => {
+        syncKnob();
+        queueMic();
+      });
+      new MutationObserver(() => {
+        const value = String(Math.round(Number(knob.dataset.norm) * 100));
+        if (slider.value !== value) {
+          slider.value = value;
+          slider.dispatchEvent(new Event('input'));
+        }
+      }).observe(knob, {attributes: true, attributeFilter: ['data-norm']});
+    }
+    applyNdspKnob(level, (defaultLevel + 24) / 30);
+    applyNdspKnob(pan, 0.5);
+    for (const knob of [level, pan])
+      new MutationObserver(queueMic).observe(knob, {attributes: true, attributeFilter: ['data-norm']});
+    power.addEventListener('click', () => {
+      enabled = !enabled;
+      syncButtons();
+      queueMic();
+    });
+    phase.addEventListener('click', () => {
+      inverted = !inverted;
+      syncButtons();
+      queueMic();
+    });
+    syncButtons();
+    sendMic();
+  }
+  for (const option of document.querySelectorAll('.mic-a-opt'))
+    option.addEventListener('click', event => {
+      event.stopImmediatePropagation();
+      byId('micADropMenu').classList.add('hidden');
+      toast('W tej wersji mikser używa dwóch wbudowanych mikrofonów.');
+    }, true);
+
   const presets = [...document.querySelectorAll('.preset-opt')];
   let selectedPreset = 0;
   presets.forEach((preset, index) => preset.addEventListener('click', () => {

@@ -425,7 +425,29 @@ private:
     void handleStudioCommand(const juce::var& message) {
         const auto command = message.getProperty("command", {}).toString();
         const auto value = message.getProperty("value", {});
-        if (command == "ready") {
+        if (command == "cabMic") {
+            const auto index = value.getProperty("index", {});
+            const auto enabled = value.getProperty("enabled", {});
+            const auto inverted = value.getProperty("inverted", {});
+            if (!index.isInt() || !enabled.isBool() || !inverted.isBool()) return;
+            const auto mic = static_cast<int>(index);
+            if (mic < 0 || mic > 1) return;
+            const auto read = [&value](const char* key, float minimum, float maximum) -> std::optional<float> {
+                const auto field = value.getProperty(key, {});
+                if (!field.isInt() && !field.isDouble()) return {};
+                const auto number = static_cast<float>(field);
+                if (!std::isfinite(number)) return {};
+                return std::clamp(number, minimum, maximum);
+            };
+            const auto position = read("position", 0.0f, 1.0f);
+            const auto distance = read("distance", 0.0f, 1.0f);
+            const auto level = read("levelDb", -24.0f, 6.0f);
+            const auto pan = read("pan", -1.0f, 1.0f);
+            if (position && distance && level && pan)
+                callback_.rig.setMic(static_cast<std::size_t>(mic),
+                                     {*position, *distance, *level, *pan,
+                                      static_cast<bool>(enabled), static_cast<bool>(inverted)});
+        } else if (command == "ready") {
             studioReady_ = true;
         } else if (command == "settings") {
             audioButton_.triggerClick();

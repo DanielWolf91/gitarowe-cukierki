@@ -114,14 +114,61 @@ bool checkInputAndGateControls() {
     return ok;
 }
 
+bool checkDualMicMix() {
+    gc::desktop::DesktopRig rig;
+    AudioBuffers audio;
+    for (std::size_t i = 0; i < audio.input.size(); ++i)
+        audio.input[i] = 0.1f * std::sin(static_cast<float>(i) * 0.6f);
+    rig.setOutputDb(0.0f);
+    rig.prepare(48000.0);
+    rig.setMonitoring(true);
+    auto render = [&](std::size_t mic, gc::desktop::DesktopRig::MicSettings settings) {
+        rig.setMic(mic, settings);
+        for (int block = 0; block < 3; ++block) audio.render(rig, audio.input.data());
+    };
+    auto power = [](const auto& channel) {
+        double sum = 0.0;
+        for (std::size_t i = channel.size() / 2; i < channel.size(); ++i) sum += channel[i] * channel[i];
+        return sum;
+    };
+    const gc::desktop::DesktopRig::MicSettings muted{0, 0, 0, 0, false, false};
+    bool ok = true;
+    for (std::size_t mic = 0; mic < 2; ++mic) {
+        render(1 - mic, muted);
+        render(mic, {0, 0, 0, 0, true, false});
+        const auto centre = power(audio.left);
+        render(mic, {1, 0, 0, 0, true, false});
+        const auto edge = power(audio.left);
+        ok &= check(centre > 0.001 && edge < centre * 0.8,
+                    "Moving either solo microphone toward the speaker edge should cut high frequencies.");
+        render(mic, {1, 1, 0, 0, true, false});
+        ok &= check(power(audio.left) < edge * 0.75, "Moving the microphone away should attenuate it.");
+        render(mic, {0, 0, 0, 1, true, false});
+        ok &= check(power(audio.left) < power(audio.right) * 0.001,
+                    "Hard right pan should respect the active outputs even with a gap in device channels.");
+    }
+
+    render(0, {0, 0, 0, 0, true, false});
+    render(1, {0, 0, 0, 0, true, false});
+    const auto both = power(audio.left);
+    render(1, {0, 0, 0, 0, true, true});
+    ok &= check(power(audio.left) < both * 0.8, "Inverting one microphone should change the parallel mix.");
+    render(0, muted);
+    render(1, muted);
+    ok &= check(power(audio.left) < 1e-8 && power(audio.right) < 1e-8,
+                "Muting both microphone paths should silence the wet signal.");
+    return ok;
+}
+
 } // namespace
 
 int main() {
     const bool routingOk = checkRoutingAndMonitoring();
     const bool crunchOk = checkCrunchAndInvalidSamples();
     const bool inputAndGateOk = checkInputAndGateControls();
-    if (routingOk && crunchOk && inputAndGateOk) {
-        std::cout << "Desktop rig routing, monitor, bypass, meters, drive, input and gate checks passed.\n";
+    const bool dualMicOk = checkDualMicMix();
+    if (routingOk && crunchOk && inputAndGateOk && dualMicOk) {
+        std::cout << "Desktop rig routing, drive, input, gate and Dual IR checks passed.\n";
         return EXIT_SUCCESS;
     }
     return EXIT_FAILURE;

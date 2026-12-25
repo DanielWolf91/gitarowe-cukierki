@@ -22,7 +22,7 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Wersja testowa Windows x64 do pobrania: [ZIP aplikacji](downloads/gitarowe-cukierki-windows-studio-preview.zip).
+Wersja testowa Windows x64 do pobrania: [ZIP z Dual IR](downloads/gitarowe-cukierki-windows-dual-ir-preview.zip).
 Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
 instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
 
@@ -35,13 +35,21 @@ Przy zmianach klas Tailwind w makiecie odśwież dołączony arkusz:
 npx --yes tailwindcss@3.4.17 --content docs/ui-mockup.html --minify --output apps/standalone/desktop/studio.css
 ```
 
-Studio Crunch przetwarza jedno wejście instrumentu i wysyła sygnał na wybrane wyjścia.
-Tor zawiera bramkę szumów, overdrive ADAA i kolumnę z syntetyczną odpowiedzią impulsową.
+Studio Crunch przetwarza jedno wejście instrumentu i wysyła miks na wybrane wyjścia.
+Tor zawiera bramkę szumów, overdrive ADAA i kolumnę z dwoma wirtualnymi mikrofonami.
 W widoku makiety z torem połączone są Input, Gate, Gain wzmacniacza (Drive),
 Output, bypass, odsłuch oraz mierniki. Ustawienia otwierają wybór urządzenia
-w JUCE. Pozostałe efekty, Dual IR, tuner czy usługi online wymagają podpięcia
-do silnika aplikacji. Zmiana wzmacniacza w makiecie wybiera jego wygląd i
+w JUCE. Zmiana wzmacniacza w makiecie wybiera jego wygląd i
 wartość Drive, a tor korzysta ze wspólnej symulacji Studio Crunch.
+
+W widoku kolumny wyłącz **Bypass** i przeciągnij mikrofon albo przesuń jego
+suwak **Position**. Przy pozycji 0 słychać jaśniejszy środek membrany, a przy
+pozycji 1 ciemniejszą krawędź. **Distance** osłabia i zmiękcza sygnał. Oba
+mikrofony mają niezależne włączanie, poziom, panoramę i odwrócenie polaryzacji.
+Do porównania charakterystyk wycisz drugi mikrofon jego przyciskiem zasilania.
+
+Odpowiedzi IR są wbudowanymi modelami syntetycznymi. Import WAV, automatyczne
+wyrównanie fazy, pozostałe efekty, tuner i usługi online są opisane w `TODO.md`.
 
 Do kompilacji potrzebne są CMake 3.22 lub nowszy, kompilator C++20 i JUCE 8.0.12. CMake pobiera przypiętą
 wersję JUCE przy pierwszej konfiguracji. Można wskazać lokalną kopię źródeł przez

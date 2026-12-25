@@ -637,7 +637,7 @@
               <span class="truncate">Condenser 414</span>
               <span class="text-[10px] text-zinc-400">▾</span>
             </div>
-            <button class="w-8 h-8 rounded-md bg-[#111214] border border-white/25 text-white flex items-center justify-center text-xs hover:bg-white/10" title="Włącz/Wyłącz Mikrofon B">⏻</button>
+            <button id="micBPower" class="w-8 h-8 rounded-md bg-[#111214] border border-white/25 text-white flex items-center justify-center text-xs hover:bg-white/10" title="Włącz/Wyłącz Mikrofon B">⏻</button>
           </div>
         </div>
 
@@ -1020,26 +1020,6 @@
       toast('Wczytano własne IR (0 spl)');
     });
 
-    // Movable Microphones directly over Speaker Cones!
-    document.getElementById('micAPosSlider').addEventListener('input', (e) => {
-      const v = Number(e.target.value);
-      const x = 105 + v * 0.9;
-      document.getElementById('svgMicA').setAttribute('transform', `translate(${x}, 128)`);
-      document.getElementById('micAPosVal').textContent = (v / 100).toFixed(3);
-    });
-    document.getElementById('micBPosSlider').addEventListener('input', (e) => {
-      const v = Number(e.target.value);
-      const x = 355 + v * 1.1;
-      document.getElementById('svgMicB').setAttribute('transform', `translate(${x}, 122)`);
-      document.getElementById('micBPosVal').textContent = (v / 100).toFixed(3);
-    });
-    document.getElementById('micADistSlider').addEventListener('input', (e) => {
-      document.getElementById('micADistVal').textContent = (Number(e.target.value) / 100).toFixed(3);
-    });
-    document.getElementById('micBDistSlider').addEventListener('input', (e) => {
-      document.getElementById('micBDistVal').textContent = (Number(e.target.value) / 100).toFixed(3);
-    });
-
     // Auto-Phase align feedback
     document.getElementById('autoAlignBtn').addEventListener('click', (e) => {
       e.target.textContent = '✓ ALIGNED (0.0 spl)';
@@ -1318,22 +1298,25 @@
         pt.y = clientY;
         return pt.matrixTransform(svg.getScreenCTM().inverse());
       }
+      const position = document.getElementById(posSliderId);
+      const distance = document.getElementById(distSliderId);
+      function syncMic() {
+        const x = Number(position.value) / 100;
+        const y = Number(distance.value) / 100;
+        mic.setAttribute('transform', `translate(${minX + x * (maxX - minX)}, ${minY + y * (maxY - minY)})`);
+        document.getElementById(posValId).textContent = x.toFixed(3);
+        document.getElementById(distValId).textContent = y.toFixed(3);
+      }
       function setMicPos(x, y) {
-        const cx = clamp(x, minX, maxX);
-        const cy = clamp(y, minY, maxY);
-        mic.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
-        const normX = (cx - minX) / (maxX - minX);
-        const normY = (cy - minY) / (maxY - minY);
-        const ps = document.getElementById(posSliderId);
-        const pv = document.getElementById(posValId);
-        const ds = document.getElementById(distSliderId);
-        const dv = document.getElementById(distValId);
-        if (ps) ps.value = Math.round(normX * 100);
-        if (pv) pv.textContent = normX.toFixed(3);
-        if (ds) ds.value = Math.round(normY * 100);
-        if (dv) dv.textContent = normY.toFixed(3);
+        position.value = Math.round(100 * (clamp(x, minX, maxX) - minX) / (maxX - minX));
+        distance.value = Math.round(100 * (clamp(y, minY, maxY) - minY) / (maxY - minY));
+        position.dispatchEvent(new Event('input'));
+        distance.dispatchEvent(new Event('input'));
       }
 
+      position.addEventListener('input', syncMic);
+      distance.addEventListener('input', syncMic);
+      syncMic();
       mic.addEventListener('pointerdown', (e) => {
         dragging = true;
         mic.setPointerCapture(e.pointerId);
