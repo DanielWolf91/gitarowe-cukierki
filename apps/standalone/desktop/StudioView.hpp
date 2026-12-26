@@ -18,7 +18,8 @@ public:
     void load() { goToURL(getResourceProviderRoot()); }
 
     bool pageAboutToLoad(const juce::String& url) override {
-        return url == getResourceProviderRoot() || url == "about:blank";
+        return url == getResourceProviderRoot() || url == getResourceProviderRoot() + "chain-editor.html"
+               || url == "about:blank";
     }
 
     void newWindowAttemptingToLoad(const juce::String&) override {}
@@ -34,11 +35,14 @@ private:
         if (path == "/") {
             const auto html = juce::String::fromUTF8(StudioAssets::uimockup_html, StudioAssets::uimockup_htmlSize)
                 .replace("<script src=\"https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js\"></script>",
-                         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:\">"
+                         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'\">"
                          "<link rel=\"stylesheet\" href=\"studio.css\">")
                 .replace("</body>", "<script src=\"studio-bridge.js\"></script></body>");
             return resource(html.toRawUTF8(), static_cast<int>(html.getNumBytesAsUTF8()), "text/html; charset=utf-8");
         }
+        if (path == "/chain-editor.html")
+            return resource(StudioAssets::signalchaineditormockup_html, StudioAssets::signalchaineditormockup_htmlSize,
+                            "text/html; charset=utf-8");
         if (path == "/studio.css")
             return resource(StudioAssets::studio_css, StudioAssets::studio_cssSize, "text/css");
         if (path == "/studio-bridge.js")

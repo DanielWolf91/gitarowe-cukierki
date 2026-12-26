@@ -14,10 +14,7 @@
     '.gc-tone-form input { flex: 1 1 12rem; min-width: 0; background: #101113; border: 1px solid #52525b; border-radius: 6px; padding: 6px 9px; }',
     '.gc-tone-form button { border: 1px solid #52525b; border-radius: 6px; padding: 6px 9px; }',
     '.gc-tone-form button:disabled { opacity: .5; }',
-    '.gc-chain { width: min(100%, 1280px); margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; color: #d4d4d8; font-size: 11px; }',
-    '.gc-chain button, .gc-chain span { border: 1px solid #52525b; border-radius: 6px; padding: 3px 7px; }',
-    '.gc-chain button:hover { border-color: #e8b37c; }',
-    '.gc-chain button:disabled { opacity: .5; }',
+    '.gc-chain-frame { display: block; width: 100%; border: 0; min-height: 340px; }',
     '.gc-preset-dialog { width: min(90vw, 430px); padding: 1rem; border: 1px solid #52525b; border-radius: 10px; background: #17181b; color: #f4f4f5; }',
     '.gc-preset-dialog::backdrop { background: #000a; }',
     '@media (max-width: 1150px) { .gc-audio-status { display: none; } }'
@@ -47,37 +44,70 @@
     const active = bypass.getAttribute('aria-pressed') !== 'true';
     bypass.setAttribute('aria-pressed', String(active));
     send('bypass', active);
-    paintChain();
   });
   let activeModel = '';
   let modelHasCab = false;
-  const chain = document.createElement('nav');
-  chain.className = 'gc-chain';
-  chain.setAttribute('aria-label', 'Tor sygnałowy');
-  byId('shell').children[1].after(chain);
-  function paintChain() {
-    const title = document.createElement('strong');
-    title.textContent = 'Tor sygnałowy';
-    const stage = (label, view, disabled = false) => {
-      const el = document.createElement(view ? 'button' : 'span');
-      el.textContent = label;
-      if (view) {
-        el.disabled = disabled;
-        el.addEventListener('click', () => switchStudioView(view, label));
-      }
-      return el;
-    };
-    const bypassed = bypass.getAttribute('aria-pressed') === 'true';
-    const stages = bypassed ? [stage('Wejście'), stage('Bypass'), stage('Wyjście')]
-      : [stage('Wejście'), stage('Bramka'), stage(activeModel || 'Studio Crunch', activeModel ? 'cloud' : 'amp'),
-         stage(modelHasCab ? 'Kolumna w modelu' : 'Kolumna · Dual IR', 'cab', modelHasCab), stage('Wyjście')];
-    chain.replaceChildren(title);
-    stages.forEach((element, index) => {
-      if (index) chain.append(' → ');
-      chain.append(element);
-    });
+  const defaultChain = () => [
+    { id: 'gate', on: true }, { id: 'amp', on: true }, { id: 'cab', on: true },
+    { id: 'delay', on: false, value: 350 }
+  ];
+  let chainBlocks = defaultChain();
+  let chainRevision = 0;
+  const editor = document.createElement('section');
+  editor.id = 'view-chain';
+  editor.className = 'view-panel';
+  const frame = document.createElement('iframe');
+  frame.title = 'Edytor toru sygnałowego';
+  frame.className = 'gc-chain-frame';
+  const chainTab = document.createElement('button');
+  chainTab.textContent = 'Tor sygnałowy';
+  chainTab.className = 'nav-icon relative p-1.5 hover:text-white transition';
+  chainTab.dataset.view = 'chain';
+  chainTab.addEventListener('click', () => switchStudioView('chain'));
+  document.querySelector('.nav-icon').before(chainTab);
+  function showEditor(resetHistory = false) {
+    if (resetHistory) ++chainRevision;
+    frame.contentWindow?.postMessage({
+      type: 'chain-state', blocks: chainBlocks, activeAmp: activeModel, ampContainsCab: modelHasCab,
+      bypass: bypass.getAttribute('aria-pressed') === 'true', resetHistory, revision: chainRevision
+    }, location.origin);
   }
-  paintChain();
+  function applyChain(blocks, resetHistory = false) {
+    chainBlocks = blocks;
+    const gate = chainBlocks.find(block => block.id === 'gate');
+    gateOn = Boolean(gate?.on);
+    byId('gatePill').classList.toggle('justify-end', gateOn);
+    byId('gatePill').classList.toggle('justify-start', !gateOn);
+    byId('gatePill').classList.toggle('bg-white/20', gateOn);
+    byId('gatePill').classList.toggle('bg-white/10', !gateOn);
+    send('chain', chainBlocks);
+    showEditor(resetHistory);
+  }
+  window.addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
+    const message = event.data;
+    if (message?.type === 'chain-ready') showEditor(true);
+    if (message?.type === 'chain-height' && Number.isFinite(message.height))
+      frame.style.height = Math.min(3000, Math.max(340, message.height + 2)) + 'px';
+    if (message?.type === 'chain-change' && message.revision === chainRevision && Array.isArray(message.blocks))
+      applyChain(message.blocks);
+    if (message?.type === 'chain-open' && ['amp', 'cab', 'cloud'].includes(message.view))
+      switchStudioView(message.view);
+  });
+  byId('shell').children[1].after(editor);
+  frame.src = 'chain-editor.html';
+  editor.append(frame);
+  const selectStudioView = switchStudioView;
+  switchStudioView = (view, label) => {
+    selectStudioView(view, label);
+    document.querySelectorAll('.nav-icon').forEach(button => {
+      if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    if (view === 'chain') showEditor();
+  };
+  switchStudioView('chain');
+  bypass.addEventListener('click', () => showEditor());
   const audioControls = document.createElement('div');
   audioControls.className = 'gc-audio-controls';
   audioControls.append(bypass, monitor);
@@ -122,7 +152,7 @@
       .observe(knob, {attributes: true, attributeFilter: ['data-norm']});
   }
   byId('gateToggle').addEventListener('click', () => {
-    send('gateEnabled', byId('gatePill').classList.contains('justify-end'));
+    applyChain(chainBlocks.map(block => block.id === 'gate' ? { ...block, on: gateOn } : block));
   });
 
   let lastDrive = -1;
@@ -200,7 +230,7 @@
     if (activeModel !== state.active || modelHasCab !== Boolean(state.activeCab)) {
       activeModel = state.active;
       modelHasCab = Boolean(state.activeCab);
-      paintChain();
+      showEditor();
     }
     tone('connect').hidden = state.connected || state.pending;
     tone('activate').hidden = !state.code;
@@ -346,14 +376,17 @@
       drive: LIB_AMPS[libState.activeId].knobs[0].val,
       power: libState.power,
       standby: libState.standby,
+      chain: chainBlocks,
       mics: micBindings.map(binding => binding.read())
     };
   }
   function restoreControls(state) {
     for (const key of ['input', 'gate', 'output'])
       if (Number.isFinite(state[key])) applyNdspKnob(globalKnob(key), state[key]);
-    if (typeof state.gateOn === 'boolean' &&
-        state.gateOn !== byId('gatePill').classList.contains('justify-end')) byId('gateToggle').click();
+    const savedChain = Array.isArray(state.chain) ? state.chain
+      : defaultChain().map(block => block.id === 'gate' && typeof state.gateOn === 'boolean'
+        ? { ...block, on: state.gateOn } : block);
+    applyChain(savedChain, true);
     if (typeof state.bypass === 'boolean' &&
         state.bypass !== (bypass.getAttribute('aria-pressed') === 'true')) bypass.click();
     if (Object.hasOwn(LIB_AMPS, state.amp)) setLibAmpTheme(state.amp);

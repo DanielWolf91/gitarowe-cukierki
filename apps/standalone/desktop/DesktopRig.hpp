@@ -2,6 +2,7 @@
 
 #include "gc/dsp/GuitarBassEffects.hpp"
 #include "CabinetMic.hpp"
+#include "StudioChain.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +18,7 @@ class DesktopRig {
 
 public:
     using MicSettings = CabinetMic<blockSize>::Settings;
+    void setChain(const StudioChain& chain) noexcept { requestedChain_.store(chain.pack(), std::memory_order_relaxed); }
     // Install while the device callback is detached.
     void setAmp(dsp::IAudioNode* amp, double rate, bool includesCab) noexcept {
         amp_ = amp;
@@ -49,6 +51,11 @@ public:
         gate_.prepare(sampleRate, blockSize);
         drive_.setParameters(driveDb_.load(std::memory_order_relaxed), 120.0f, 5300.0f, 0.05f);
         drive_.prepare(sampleRate, blockSize);
+        pedal_.setParameters(14.0f, 190.0f, 6400.0f, 0.18f);
+        pedal_.prepare(sampleRate, blockSize);
+        timeEffects_.prepare(sampleRate);
+        activeChain_ = requestedChain_.load(std::memory_order_relaxed);
+        topologyGain_ = 1.0f;
         mics_[0].prepare(sampleRate, false);
         mics_[1].prepare(sampleRate, true);
 
@@ -106,38 +113,28 @@ public:
 
         for (std::size_t offset = 0; offset < sampleCount; offset += blockSize) {
             const auto count = std::min(blockSize, sampleCount - offset);
+            const auto requested = requestedChain_.load(std::memory_order_relaxed);
+            const auto orderChanged = ((requested ^ activeChain_) & StudioChain::topologyMask) != 0;
+            if (!orderChanged || topologyGain_ == 0.0f) activeChain_ = requested;
+            const auto fadingOut = ((requested ^ activeChain_) & StudioChain::topologyMask) != 0;
             for (std::size_t i = 0; i < count; ++i) {
                 const auto sample = input[offset + i];
                 dry_[i] = std::isfinite(sample) ? std::clamp(sample, -1.0f, 1.0f) : 0.0f;
-                wet_[i] = dry_[i];
+                left_[i] = right_[i] = dry_[i] * inputLevel_.getNextValue();
                 inPeak = std::max(inPeak, std::abs(dry_[i]));
             }
 
-            float* wetChannel = wet_.data();
-            const dsp::AudioBlockView block{&wetChannel, 1, count, dry_.data()};
-            gate_.process(block);
-            for (std::size_t i = 0; i < count; ++i)
-                wet_[i] = std::lerp(dry_[i], wet_[i], gateMix_.getNextValue()) * inputLevel_.getNextValue();
-            const auto useNam = amp_ != nullptr && ampRate_ == sampleRate_;
-            if (useNam) amp_->process(block);
-            else drive_.process(block);
-            std::fill_n(left_.data(), count, 0.0f);
-            std::fill_n(right_.data(), count, 0.0f);
-            if (useNam && ampIncludesCab_) {
-                std::copy_n(wet_.data(), count, left_.data());
-                std::copy_n(wet_.data(), count, right_.data());
-            } else {
-                for (auto& mic : mics_)
-                    mic.addTo(std::span(wet_).first(count), left_.data(), right_.data());
-            }
+            processChain(StudioChain::unpack(activeChain_), count);
 
+            const auto transition = static_cast<float>(1.0 / (0.008 * sampleRate_));
             for (std::size_t i = 0; i < count; ++i) {
-                const auto mix = mix_.getNextValue();
+                topologyGain_ = std::clamp(topologyGain_ + (fadingOut ? -transition : transition), 0.0f, 1.0f);
+                const auto mix = mix_.getNextValue() * topologyGain_;
                 const auto monitor = monitor_.getNextValue();
                 const auto level = level_.getNextValue();
                 const auto output = [&](float wet) {
                     return monitor < 0.0001f ? 0.0f
-                        : std::clamp(std::lerp(dry_[i], wet * 0.6f, mix) * level * monitor, -1.0f, 1.0f);
+                        : std::clamp(std::lerp(dry_[i], wet, mix) * level * monitor, -1.0f, 1.0f);
                 };
                 if (activeOutputs == 1) left_[i] = right_[i] = (left_[i] + right_[i]) * 0.5f;
                 left_[i] = output(left_[i]);
@@ -157,6 +154,58 @@ public:
     }
 
 private:
+    void processChain(const StudioChain& chain, std::size_t count) noexcept {
+        std::array<float*, 2> stereo{left_.data(), right_.data()};
+        const dsp::AudioBlockView block{stereo.data(), 2, count, dry_.data()};
+        const auto useNam = amp_ != nullptr && ampRate_ == sampleRate_;
+        const auto hasFullRig = useNam && ampIncludesCab_ &&
+            std::any_of(chain.slots.begin(), chain.slots.begin() + chain.size,
+                        [](auto slot) { return slot.enabled && slot.block == StudioBlock::amp; });
+        pedal_.setDriveDb(static_cast<float>(chain.driveDb));
+        timeEffects_.setTargets(chain);
+        for (unsigned index = 0; index < chain.size; ++index) {
+            const auto slot = chain.slots[index];
+            if (!slot.enabled) continue;
+            switch (slot.block) {
+            case StudioBlock::gate:
+                std::copy_n(left_.data(), count, wet_.data());
+                std::copy_n(right_.data(), count, scratchRight_.data());
+                gate_.process(block);
+                for (std::size_t i = 0; i < count; ++i) {
+                    const auto mix = gateMix_.getNextValue();
+                    left_[i] = std::lerp(wet_[i], left_[i], mix);
+                    right_[i] = std::lerp(scratchRight_[i], right_[i], mix);
+                }
+                break;
+            case StudioBlock::amp:
+                if (!useNam) { drive_.process(block); break; }
+                for (std::size_t i = 0; i < count; ++i) wet_[i] = (left_[i] + right_[i]) * 0.5f;
+                {
+                    float* mono = wet_.data();
+                    amp_->process({&mono, 1, count, dry_.data()});
+                }
+                for (std::size_t i = 0; i < count; ++i)
+                    left_[i] = right_[i] = wet_[i] * (ampIncludesCab_ ? 0.6f : 1.0f);
+                break;
+            case StudioBlock::cab:
+                if (hasFullRig) break;
+                for (std::size_t i = 0; i < count; ++i) wet_[i] = (left_[i] + right_[i]) * 0.5f;
+                std::fill_n(left_.data(), count, 0.0f);
+                std::fill_n(right_.data(), count, 0.0f);
+                for (auto& mic : mics_)
+                    mic.addTo(std::span(wet_).first(count), left_.data(), right_.data());
+                for (std::size_t i = 0; i < count; ++i) {
+                    left_[i] *= 0.6f;
+                    right_[i] *= 0.6f;
+                }
+                break;
+            case StudioBlock::drive: pedal_.process(block); break;
+            case StudioBlock::delay: timeEffects_.processDelay(left_.data(), right_.data(), count); break;
+            case StudioBlock::reverb: timeEffects_.processReverb(left_.data(), right_.data(), count); break;
+            }
+        }
+    }
+
     void publishPeaks(float input, float output) noexcept {
         inputPeak_.store(input, std::memory_order_relaxed);
         outputPeak_.store(output, std::memory_order_relaxed);
@@ -164,9 +213,15 @@ private:
 
     static_assert(std::atomic<float>::is_always_lock_free && std::atomic<bool>::is_always_lock_free);
     double sampleRate_{48000.0};
-    std::array<float, blockSize> dry_{}, wet_{}, left_{}, right_{};
+    std::array<float, blockSize> dry_{}, wet_{}, scratchRight_{}, left_{}, right_{};
     dsp::DiHysteresisNoiseGate gate_;
     dsp::OverdriveAdaaNode drive_;
+    dsp::OverdriveAdaaNode pedal_;
+    StudioTimeEffects timeEffects_;
+    static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+    std::atomic<std::uint64_t> requestedChain_{StudioChain::defaults().pack()};
+    std::uint64_t activeChain_{StudioChain::defaults().pack()};
+    float topologyGain_{1.0f};
     dsp::IAudioNode* amp_{nullptr};
     double ampRate_{};
     bool ampIncludesCab_{};

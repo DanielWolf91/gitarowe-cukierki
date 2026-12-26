@@ -27,8 +27,11 @@ Jeśli aplikacja zgłosi różnicę częstotliwości, ustaw podaną wartość w 
 audio i ponów wczytywanie. Przycisk Przywróć Studio Crunch usuwa model z toru.
 
 PRESETY I TOR SYGNAŁOWY
-Tor jest widoczny pod górnymi kontrolkami. SAVE AS tworzy nazwany preset,
-SAVE zapisuje zmiany wybranego presetu. Zapisane presety są w menu pod nazwą.
+Tor sygnałowy to zakładka startowa. Przeciągnij bloki za uchwyt lub użyj
+strzałek. Przełącznik bloku omija tylko ten blok. Dodaj efekt wprowadza
+Overdrive, Delay lub Reverb. Kliknij nazwę efektu, aby edytować ustawienia.
+SAVE AS tworzy nazwany preset, SAVE zapisuje zmiany wybranego presetu.
+Zapisane presety są w menu pod nazwą. Zapis obejmuje też układ i efekty toru.
 Przy restarcie wróci ostatni zapisany lub wybrany preset z lokalnym modelem.
 Włącz odsłuch ręcznie. Przy NAM zachowaj zapisaną częstotliwość urządzenia.
 

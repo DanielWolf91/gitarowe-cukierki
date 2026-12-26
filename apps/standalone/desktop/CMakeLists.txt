@@ -70,7 +70,9 @@ if(WIN32)
     juce_add_binary_data(gc_studio_assets
         NAMESPACE StudioAssets
         HEADER_NAME StudioAssets.h
-        SOURCES "${PROJECT_SOURCE_DIR}/docs/ui-mockup.html" studio.css studio-bridge.js
+        SOURCES "${PROJECT_SOURCE_DIR}/docs/ui-mockup.html"
+                "${PROJECT_SOURCE_DIR}/docs/signal-chain-editor-mockup.html"
+                studio.css studio-bridge.js
     )
     target_compile_definitions(gitarowe_cukierki PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
     target_link_libraries(gitarowe_cukierki PRIVATE gc_studio_assets juce::juce_gui_extra)

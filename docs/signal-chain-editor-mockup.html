@@ -30,6 +30,9 @@
     .brand { letter-spacing: .16em; font-weight: 750; font-size: .79rem; }
     .brand strong { color: var(--accent); }
     .prototype { color: var(--muted); font-size: .8rem; }
+    .embedded .top, .embedded .preset { display: none; }
+    .embedded main { padding-block: 18px; }
+    .embedded h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
     .tab { color: var(--accent); border-bottom: 2px solid currentColor; padding-block: 20px; font-size: .85rem; }
     main { padding-block: 46px; }
     header {
@@ -195,15 +198,30 @@
     const cards = new Map();
     let drag;
     let inspected;
+    let activeAmp = '';
+    let ampContainsCab = false;
+    let globalBypass = false;
+    let revision = 0;
+    const embedded = window.parent !== window;
+    if (embedded) document.body.classList.add('embedded');
+    const notify = detail => {
+      if (embedded) window.parent.postMessage(detail, location.origin);
+    };
 
     function render() {
+      const cabIncluded = ampContainsCab && blocks.some(block => block.id === 'amp' && block.on);
+      const label = id => cards.get(id).querySelector('h2 button') || cards.get(id).querySelector('h2');
+      label('amp').textContent = activeAmp || definitions.amp.name;
+      label('cab').textContent = cabIncluded ? 'Kolumna w modelu NAM' : definitions.cab.name;
       for (const [id, card] of cards)
         if (!blocks.some(block => block.id === id)) card.remove();
       for (const [index, block] of blocks.entries()) {
         const card = cards.get(block.id);
         const power = card.querySelector('.power');
-        card.classList.toggle('off', !block.on);
-        power.textContent = block.on ? 'Włączony' : 'Ominięty';
+        const automatic = block.id === 'cab' && cabIncluded;
+        card.classList.toggle('off', !block.on || automatic);
+        power.textContent = automatic ? 'W modelu' : block.on ? 'Włączony' : 'Ominięty';
+        power.disabled = automatic;
         power.setAttribute('aria-pressed', String(block.on));
         const earlier = card.querySelector('.earlier');
         const later = card.querySelector('.later');
@@ -214,8 +232,9 @@
         if (byId('chain').children[index + 1] !== card)
           byId('chain').insertBefore(card, byId('chain').children[index + 1]);
       }
-      byId('route').textContent = ['Wejście', ...blocks.filter(block => block.on)
-        .map(block => definitions[block.id].name), 'Wyjście'].join(' → ');
+      const ordered = globalBypass ? ['Bypass'] : blocks.filter(block => block.on && !(cabIncluded && block.id === 'cab'))
+        .map(block => block.id === 'amp' && activeAmp ? activeAmp : definitions[block.id].name);
+      byId('route').textContent = ['Wejście', ...ordered, 'Wyjście'].join(' → ');
       byId('undo').disabled = history.length === 0;
       byId('reset').disabled = JSON.stringify(blocks) === JSON.stringify(defaults());
       const effectOptions = Object.entries(definitions)
@@ -246,6 +265,7 @@
       if (focus?.isConnected && !focus.disabled) focus.focus();
       else if (focus) focus.closest('.block')?.querySelector('.power').focus();
       byId('announcement').textContent = message;
+      notify({ type: 'chain-change', blocks, revision });
     }
 
     function move(id, to, focus) {
@@ -277,6 +297,12 @@
           byId('effect-value').focus();
         };
         heading.append(edit);
+      } else if (embedded && (id === 'amp' || id === 'cab')) {
+        const open = document.createElement('button');
+        open.className = 'block-name';
+        open.type = 'button';
+        open.onclick = () => notify({ type: 'chain-open', view: id === 'amp' && activeAmp ? 'cloud' : id });
+        heading.append(open);
       } else {
         heading.textContent = info.name;
       }
@@ -341,6 +367,7 @@
         blocks = history.pop();
         render();
         byId('announcement').textContent = 'Cofnięto zmianę.';
+        notify({ type: 'chain-change', blocks, revision });
       }
     });
     byId('reset').addEventListener('click', () => change(defaults(), 'Przywrócono układ wyjściowy.'));
@@ -377,6 +404,23 @@
       change(blocks.map(block => block.id === inspected ? { ...block, value } : block), 'Zmieniono ustawienia efektu.');
     };
     mobile.addEventListener('change', render);
+    if (embedded) {
+      window.addEventListener('message', event => {
+        if (event.source !== window.parent || event.origin !== location.origin) return;
+        const state = event.data;
+        if (state?.type !== 'chain-state') return;
+        if (state.resetHistory) history.length = 0;
+        revision = state.revision;
+        if (Array.isArray(state.blocks)) blocks = state.blocks;
+        activeAmp = state.activeAmp || '';
+        ampContainsCab = Boolean(state.ampContainsCab);
+        globalBypass = Boolean(state.bypass);
+        render();
+      });
+      new ResizeObserver(() => notify({ type: 'chain-height', height: document.body.offsetHeight }))
+        .observe(document.body);
+      notify({ type: 'chain-ready' });
+    }
     render();
   </script>
 </body>

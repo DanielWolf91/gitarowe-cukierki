@@ -428,7 +428,9 @@ private:
     void handleStudioCommand(const juce::var& message) {
         const auto command = message.getProperty("command", {}).toString();
         const auto value = message.getProperty("value", {});
-        if (command == "presetSave" && value.isObject()) {
+        if (command == "chain") {
+            if (const auto chain = parseStudioChain(value)) callback_.rig.setChain(*chain);
+        } else if (command == "presetSave" && value.isObject()) {
             savePreset(value);
         } else if (command == "presetLoad" && value.isString()) {
             loadPreset(value.toString());
@@ -502,6 +504,37 @@ private:
             if (command == "gate") callback_.rig.setGateDb(std::clamp(number, -90.0f, -20.0f));
             if (command == "output") callback_.rig.setOutputDb(std::clamp(number, -60.0f, 0.0f));
         }
+    }
+
+    static std::optional<StudioChain> parseStudioChain(const juce::var& value) {
+        const auto* blocks = value.getArray();
+        if (!blocks || blocks->size() < 3 || blocks->size() > 6) return {};
+        const std::array<juce::String, 6> ids{"gate", "amp", "cab", "drive", "delay", "reverb"};
+        StudioChain chain;
+        unsigned seen = 0;
+        for (const auto& entry : *blocks) {
+            const auto name = entry.getProperty("id", {}).toString();
+            const auto match = std::find(ids.begin(), ids.end(), name);
+            if (match == ids.end()) return {};
+            const auto index = static_cast<unsigned>(std::distance(ids.begin(), match));
+            const auto enabled = entry.getProperty("on", {});
+            if (!enabled.isBool() || (seen & (1u << index))) return {};
+            seen |= 1u << index;
+            chain.slots[chain.size++] = {static_cast<StudioBlock>(index + 1), static_cast<bool>(enabled)};
+            if (index >= 3) {
+                const auto param = entry.getProperty("value", {});
+                if (!param.isInt() && !param.isDouble()) return {};
+                const auto number = static_cast<double>(param);
+                if (!std::isfinite(number)) return {};
+                constexpr std::array maxima{30.0, 1000.0, 100.0};
+                const auto bounded = static_cast<unsigned>(std::lround(std::clamp(number, 0.0, maxima[index - 3])));
+                if (index == 3) chain.driveDb = bounded;
+                if (index == 4) chain.delayMs = bounded;
+                if (index == 5) chain.reverbPercent = bounded;
+            }
+        }
+        if ((seen & 7u) != 7u) return {};
+        return chain;
     }
 
     void publishPresets(juce::String message = {}, juce::var controls = {}) {

@@ -160,6 +160,69 @@ bool checkDualMicMix() {
     return ok;
 }
 
+bool checkEditableChain() {
+    using gc::desktop::StudioBlock;
+    using gc::desktop::StudioChain;
+    auto chain = StudioChain::defaults();
+    chain.slots[0].enabled = chain.slots[1].enabled = chain.slots[2].enabled = false;
+    chain.slots[3].enabled = true;
+    chain.delayMs = 25;
+
+    gc::desktop::DesktopRig rig;
+    AudioBuffers audio;
+    rig.setChain(chain);
+    rig.setOutputDb(0.0f);
+    rig.prepare(48000.0);
+    rig.setMonitoring(true);
+    for (int i = 0; i < 8; ++i) audio.render(rig, audio.input.data());
+    audio.input[0] = 0.25f;
+    audio.render(rig, audio.input.data());
+    bool ok = check(std::abs(audio.left[1200]) > 0.035f, "Enabled delay should create an echo at the chosen time.");
+
+    chain.slots[3].enabled = false;
+    rig.setChain(chain);
+    audio.input[0] = 0.0f;
+    audio.render(rig, audio.input.data());
+    audio.input[0] = 0.25f;
+    audio.render(rig, audio.input.data());
+    ok &= check(std::abs(audio.left[0] - 0.25f) < 0.001f && std::abs(audio.left[1200]) < 0.0001f,
+                "Bypassed delay should leave the dry signal and omit the echo.");
+
+    auto ordered = [&](bool pedalFirst) {
+        auto route = StudioChain::defaults();
+        route.slots[0].enabled = route.slots[1].enabled = false;
+        route.slots[3] = {StudioBlock::drive, true};
+        route.driveDb = 29;
+        if (pedalFirst) std::swap(route.slots[2], route.slots[3]);
+        gc::desktop::DesktopRig fresh;
+        fresh.setChain(route);
+        fresh.setOutputDb(0.0f);
+        fresh.prepare(48000.0);
+        fresh.setMonitoring(true);
+        for (std::size_t i = 0; i < audio.input.size(); ++i)
+            audio.input[i] = 0.25f * std::sin(static_cast<float>(i) * 0.41f);
+        audio.render(fresh, audio.input.data());
+        return audio.left;
+    };
+    const auto pedalFirst = ordered(true);
+    const auto cabFirst = ordered(false);
+    double difference = 0.0;
+    for (std::size_t i = 1024; i < pedalFirst.size(); ++i)
+        difference += std::abs(pedalFirst[i] - cabFirst[i]);
+    ok &= check(difference > 0.25, "Changing the order of drive and cabinet should change the audio.");
+
+    chain.slots[3] = {StudioBlock::reverb, true};
+    chain.reverbPercent = 100;
+    rig.setChain(chain);
+    audio.input.fill(0.0f);
+    for (int i = 0; i < 5; ++i) audio.render(rig, audio.input.data());
+    audio.input[0] = 0.25f;
+    audio.render(rig, audio.input.data());
+    ok &= check(std::abs(audio.left[0]) < 0.001f && std::abs(audio.left[1425]) > 0.03f,
+                "Fully wet reverb should replace the dry impulse with a tail.");
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -167,7 +230,8 @@ int main() {
     const bool crunchOk = checkCrunchAndInvalidSamples();
     const bool inputAndGateOk = checkInputAndGateControls();
     const bool dualMicOk = checkDualMicMix();
-    if (routingOk && crunchOk && inputAndGateOk && dualMicOk) {
+    const bool chainOk = checkEditableChain();
+    if (routingOk && crunchOk && inputAndGateOk && dualMicOk && chainOk) {
         std::cout << "Desktop rig routing, drive, input, gate and Dual IR checks passed.\n";
         return EXIT_SUCCESS;
     }
