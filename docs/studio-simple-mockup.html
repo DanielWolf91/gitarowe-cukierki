@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gitarowe Cukierki · Makieta uproszczonego studia</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+      color: #f2eade;
+      background: #141615;
+      --panel: #202320;
+      --line: #45483d;
+      --muted: #bebdb0;
+      --accent: #e4b682;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+    button, select, input { font: inherit; }
+    button, select {
+      background: #262923; color: inherit; border: 1px solid var(--line); border-radius: 6px;
+      padding: 8px 13px;
+    }
+    button { cursor: pointer; }
+    button:hover, select:hover { border-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    button[aria-pressed="true"], button[aria-current="true"] { color: var(--accent); border-color: var(--accent); }
+    button:disabled { opacity: .42; cursor: default; }
+    header {
+      padding: 14px max(24px, 4vw); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 650; }
+    .brand::before {
+      content: ""; width: 15px; height: 15px; border: 1px solid var(--accent); border-radius: 50%;
+      box-shadow: inset 0 0 0 4px #141615, inset 0 0 0 9px var(--accent);
+    }
+    .preset, .tools, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .preset label, .field-title { color: var(--muted); font-size: 13px; }
+    main { padding: clamp(18px, 3vw, 40px) max(20px, 4vw) 24px; width: min(1540px, 100%); margin: auto; }
+    .stage {
+      display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
+      border-radius: 13px; overflow: hidden; border: 1px solid var(--line); background: var(--panel);
+    }
+    .stage figure { position: relative; margin: 0; min-height: clamp(355px, 33vw, 474px); background: #191914; }
+    .stage img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+    .stage figcaption {
+      position: absolute; left: 18px; bottom: 17px; padding: 5px 9px;
+      border: 1px solid #6c5a48; border-radius: 4px; background: #161611eb; color: #e1ccae; font-size: 12px;
+    }
+    .inspector { display: flex; flex-direction: column; padding: 24px; border-left: 1px solid var(--line); }
+    .inspector h1 { font-family: Georgia, serif; font-size: clamp(28px, 3vw, 43px); font-weight: 500; line-height: 1.06; margin: 0 0 22px; }
+    .inspector .actions { margin-top: auto; padding-top: 16px; }
+    .field { display: grid; gap: 7px; margin: 0 0 17px; }
+    .range-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    output { color: var(--accent); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .signal h2 { font-size: 15px; margin: 0; }
+    .signal { margin-top: 23px; }
+    .signal header { padding: 0 0 12px; border: 0; gap: 10px; }
+    .rail { display: flex; align-items: stretch; position: relative; isolation: isolate; overflow-x: auto; gap: 9px; padding: 3px 4px 8px; }
+    .rail::before { content: ""; position: absolute; top: 50%; left: 10px; right: 10px; height: 1px; background: #605d4f; z-index: -1; }
+    .terminal {
+      align-self: center; padding: 6px 9px; background: #1c1e19; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 5px; font-size: 12px;
+    }
+    .block { flex: 1 0 104px; min-width: 0; display: grid; grid-template-columns: 1fr 30px; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--panel); }
+    .block:has([aria-current="true"]) { border-color: var(--accent); }
+    .block button { border: 0; border-radius: 0; background: none; text-align: left; }
+    .block-name { display: block; min-width: 0; font-size: 13px; font-weight: 650; }
+    .block-state { display: block; color: var(--muted); font-size: 11px; }
+    .block .power { padding: 0; display: grid; place-items: center; }
+    .power::after { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #838676; }
+    .power[aria-pressed="true"]::after { background: #d6b37f; border-color: #d6b37f; }
+    .bottom {
+      margin-top: 17px; padding-top: 15px; border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .status { color: var(--muted); font-size: 12px; margin: 0; }
+    .primary { color: #171814; background: var(--accent); border-color: var(--accent); font-weight: 650; }
+    dialog { width: min(500px, calc(100vw - 32px)); padding: 22px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }
+    dialog::backdrop { background: #0a0b0acc; }
+    dialog header { padding: 0 0 18px; border: 0; }
+    dialog h2 { margin: 0; font-size: 18px; }
+    dialog p { color: var(--muted); margin: 0 0 15px; }
+    @media (max-width: 800px) {
+      .stage { grid-template-columns: 1fr; }
+      .stage figure { min-height: 240px; aspect-ratio: 16 / 9; }
+      .inspector { border-left: 0; border-top: 1px solid var(--line); }
+      header { gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Gitarowe Cukierki</div>
+    <div class="preset">
+      <label for="preset">Preset</label>
+      <select id="preset">
+        <option>Studio Crunch</option>
+        <option>Studio Crunch + echo</option>
+      </select>
+      <button id="save">Zapisz</button>
+    </div>
+    <button id="settings">Ustawienia audio</button>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Edytor wybranego bloku">
+      <figure>
+        <img id="stage-photo" src="assets/gc_amp_head.jpg" alt="Drewniany wzmacniacz z podświetlonymi lampami">
+        <figcaption id="stage-label">Wzmacniacz</figcaption>
+      </figure>
+      <div class="inspector">
+        <h1 id="block-title">Studio Crunch</h1>
+        <div id="fields"></div>
+        <div class="actions">
+          <button id="earlier" aria-label="Przesuń wybrany blok w lewo">←</button>
+          <button id="later" aria-label="Przesuń wybrany blok w prawo">→</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="signal" aria-labelledby="signal-title">
+      <header>
+        <h2 id="signal-title">Tor sygnałowy</h2>
+        <button id="add-effect">Dodaj efekt</button>
+      </header>
+      <div class="rail" id="rail"></div>
+    </section>
+
+    <div class="bottom">
+      <div class="tools">
+        <button id="tuner">Tuner</button>
+        <button id="metronome" aria-pressed="false">Metronom</button>
+        <button id="bypass" aria-pressed="false">Bypass</button>
+      </div>
+      <p class="status" id="status" role="status">Makieta interakcji · odsłuch wyciszony</p>
+      <button class="primary" id="monitor" aria-pressed="false">Włącz odsłuch</button>
+    </div>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <header>
+      <h2 id="dialog-title"></h2>
+      <form method="dialog"><button>Zamknij</button></form>
+    </header>
+    <div id="dialog-body"></div>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const defaults = {
+      gate: { name: 'Bramka', enabled: true, controls: [['Próg', -90, -20, -55, ' dB']] },
+      drive: { name: 'Overdrive', enabled: true, controls: [['Drive', 0, 100, 45, '%'], ['Poziom', 0, 100, 70, '%']] },
+      amp: { name: 'Wzmacniacz', enabled: true, controls: [['Drive', 0, 30, 14, ' dB'], ['Wyjście', -60, 0, -18, ' dB']] },
+      cab: { name: 'Kolumna', enabled: true, controls: [['Pozycja mikrofonu A', 0, 100, 30, '%'], ['Pozycja mikrofonu B', 0, 100, 66, '%']] },
+      delay: { name: 'Delay', enabled: false, types: ['Digital', 'Tape', 'Ping-Pong'], controls: [['Czas', 40, 1000, 350, ' ms'], ['Poziom echa', 0, 100, 25, '%']] },
+      reverb: { name: 'Reverb', enabled: false, types: ['Room', 'Plate', 'Hall'], controls: [['Poziom', 0, 100, 20, '%']] }
+    };
+    const blocks = structuredClone(defaults);
+    let order = ['gate', 'drive', 'amp', 'cab', 'delay'];
+    let selected = 'amp';
+    const tell = message => { $('status').textContent = 'Makieta interakcji · ' + message; };
+
+    function button(label, handler) {
+      const element = document.createElement('button');
+      element.textContent = label;
+      element.addEventListener('click', handler);
+      return element;
+    }
+
+    function field(name, control) {
+      const label = document.createElement('label');
+      label.className = 'field';
+      const title = document.createElement('span');
+      title.className = 'field-title';
+      title.textContent = name;
+      label.append(title, control);
+      return label;
+    }
+
+    function slider(control) {
+      const [name, min, max, value, unit] = control;
+      const input = Object.assign(document.createElement('input'), { type: 'range', min, max, value });
+      input.setAttribute('aria-label', name);
+      const label = field(name, input);
+      label.firstChild.classList.add('range-title');
+      const reading = document.createElement('output');
+      reading.textContent = value + unit;
+      label.firstChild.append(reading);
+      input.addEventListener('input', () => {
+        control[3] = input.valueAsNumber;
+        reading.textContent = input.value + unit;
+      });
+      return label;
+    }
+
+    function open(title, children) {
+      $('dialog-title').textContent = title;
+      $('dialog-body').replaceChildren(...children);
+      $('dialog').showModal();
+    }
+
+    function message(text) {
+      const p = document.createElement('p');
+      p.textContent = text;
+      return p;
+    }
+
+    function render() {
+      const current = blocks[selected];
+      $('block-title').textContent = selected === 'amp' ? 'Studio Crunch' : current.name;
+      $('stage-label').textContent = selected === 'cab' ? 'Kolumna 2×12' : 'Studio Crunch · wzmacniacz';
+      $('stage-photo').src = selected === 'cab' ? 'assets/gc_speaker_cab.jpg' : 'assets/gc_amp_head.jpg';
+      $('stage-photo').alt = selected === 'cab' ? 'Drewniana kolumna gitarowa' : 'Drewniany wzmacniacz z podświetlonymi lampami';
+      const fields = current.controls.map(slider);
+      if (selected === 'amp') {
+        fields.unshift(button('Biblioteka brzmień', () => {
+          open('Biblioteka brzmień', [
+            message('Tu wybierzesz pobrane modele NAM i przejdziesz do katalogu TONE3000.'),
+            button('Wybierz Studio Crunch', () => {
+              $('dialog').close();
+            })
+          ]);
+        }));
+        fields[0].className = 'field';
+      }
+      if (current.types) {
+        const type = document.createElement('select');
+        for (const name of current.types) type.add(new Option(name));
+        type.value = current.type ?? current.types[0];
+        type.addEventListener('change', () => { current.type = type.value; });
+        fields.unshift(field('Charakter', type));
+      }
+      $('fields').replaceChildren(...fields);
+      $('earlier').disabled = order[0] === selected;
+      $('later').disabled = order.at(-1) === selected;
+      const terminal = label => Object.assign(document.createElement('span'), { className: 'terminal', textContent: label });
+      const items = order.map(id => {
+        const block = blocks[id];
+        const tile = Object.assign(document.createElement('div'), { className: 'block' });
+        const edit = button('', () => { selected = id; render(); focusBlock(id); });
+        edit.id = 'edit-' + id;
+        edit.setAttribute('aria-current', String(id === selected));
+        edit.append(
+          Object.assign(document.createElement('span'), { className: 'block-name', textContent: block.name }),
+          Object.assign(document.createElement('span'), { className: 'block-state', textContent: block.enabled ? 'Włączony' : 'Ominięty' })
+        );
+        const power = button('', () => {
+          block.enabled = !block.enabled; render();
+          document.getElementById('power-' + id).focus();
+        });
+        power.id = 'power-' + id;
+        power.className = 'power';
+        power.setAttribute('aria-label', 'Przełącz blok ' + block.name);
+        power.setAttribute('aria-pressed', String(block.enabled));
+        tile.append(edit, power);
+        return tile;
+      });
+      $('rail').replaceChildren(terminal('IN'), ...items, terminal('OUT'));
+      $('add-effect').disabled = order.length === Object.keys(blocks).length;
+    }
+
+    const focusBlock = id => document.getElementById('edit-' + id).focus();
+    function move(direction) {
+      const index = order.indexOf(selected);
+      const next = index + direction;
+      [order[index], order[next]] = [order[next], order[index]];
+      render();
+      focusBlock(selected);
+    }
+
+    $('earlier').onclick = () => move(-1);
+    $('later').onclick = () => move(1);
+    $('add-effect').onclick = () => {
+      const choices = Object.keys(blocks).filter(id => !order.includes(id));
+      open('Dodaj efekt', choices.map(id => button(blocks[id].name, () => {
+        order.push(id); blocks[id].enabled = true; selected = id;
+        $('dialog').close(); render(); focusBlock(id);
+      })));
+    };
+    $('save').onclick = () => tell('zapis presetu w docelowej aplikacji');
+    $('preset').onchange = () => {
+      blocks.delay.enabled = $('preset').selectedIndex === 1;
+      selected = 'amp';
+      render();
+    };
+    $('settings').onclick = () => open('Ustawienia audio', [message('Tutaj otworzy się panel sterownika, wejścia i wyjścia, bufora oraz testu wyjścia.')]);
+    $('tuner').onclick = () => open('Tuner', [message('Tuner otworzy się nad aktywnym brzmieniem i pozostanie dostępny przy wyciszonym odsłuchu.')]);
+    for (const id of ['monitor', 'metronome', 'bypass']) {
+      $(id).onclick = event => {
+        const control = event.currentTarget;
+        const active = control.getAttribute('aria-pressed') !== 'true';
+        control.setAttribute('aria-pressed', String(active));
+        if (id === 'monitor') control.textContent = active ? 'Wyłącz odsłuch' : 'Włącz odsłuch';
+        tell(id === 'monitor' ? (active ? 'odsłuch włączony' : 'odsłuch wyciszony') :
+          control.textContent + (active ? ' · aktywny' : ' · wyłączony'));
+      };
+    }
+    render();
+  </script>
+</body>
+</html>

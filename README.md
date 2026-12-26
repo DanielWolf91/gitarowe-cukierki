@@ -22,6 +22,11 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
+Propozycję uproszczonego ekranu ze stałym torem u dołu można obejrzeć jako
+[podgląd](docs/assets/gc_simple_studio_preview.jpg) lub otworzyć
+[interaktywną makietę HTML](docs/studio-simple-mockup.html) z lokalnej kopii repozytorium.
+Makieta służy do akceptacji układu przed wdrożeniem w aplikacji Windows.
+
 Aktualna wersja testowa to [EXE dla Windows x64](downloads/Gitarowe-Cukierki-Windows-x64.exe).
 Uruchom pobrany plik bez instalatora. Główny widok wymaga WebView2 Runtime.
 Plik zbudowano z commita `171a6b8`. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
