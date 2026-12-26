@@ -104,6 +104,7 @@
     .gate-controls input { flex: 1 1 80px; min-width: 70px; }
     .gate-controls output { min-width: 57px; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); }
     .gate-reduction { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .voicing { margin: 5px 0 12px; color: var(--muted); }
     select { font: inherit; color: inherit; background: #1d1e20; border: 1px solid var(--line); padding: 7px; border-radius: 7px; }
     .readout {
       border-top: 1px solid #373330; margin: 20px 0 0; padding-top: 16px;
@@ -163,7 +164,10 @@
     </section>
     <section class="panel effect-panel" id="effect-settings" hidden aria-labelledby="effect-title">
       <h2 id="effect-title"></h2>
+      <label id="effect-mode-row" hidden>Charakter <select id="effect-mode" aria-label="Charakter efektu"></select></label>
+      <p class="voicing" id="effect-voicing" hidden></p>
       <label id="single-effect-control"><span id="effect-param"></span> <input id="effect-value" type="range"> <output id="effect-reading"></output></label>
+      <div id="delay-controls" class="gate-controls" hidden></div>
       <div id="gate-controls" class="gate-controls" hidden></div>
       <p id="gate-reduction" class="gate-reduction" hidden>Redukcja —</p>
       <div class="toolbar">
@@ -192,8 +196,16 @@
       amp: { name: 'Studio Crunch', type: 'WZMACNIACZ' },
       cab: { name: 'Kolumna 2×12', type: 'DUAL IR' },
       drive: { name: 'Overdrive', type: 'EFEKT', param: 'Drive', max: 30, value: 14, unit: 'dB' },
-      delay: { name: 'Delay', type: 'EFEKT', param: 'Czas', max: 1000, value: 350, unit: 'ms' },
-      reverb: { name: 'Reverb', type: 'EFEKT', param: 'Mix', max: 100, value: 25, unit: '%' }
+      delay: { name: 'Delay', type: 'EFEKT', param: 'Czas', max: 1000, value: 350, unit: 'ms', modes: [
+        ['digital', 'Digital', 'Czytelne, równe powtórki zachowują atak i panoramę.'],
+        ['tape', 'Tape', 'Ciemniejsze powtórki z lekkim kołysaniem taśmy.'],
+        ['ping-pong', 'Ping-Pong', 'Powtórki odbijają się naprzemiennie między lewym i prawym kanałem.']
+      ] },
+      reverb: { name: 'Reverb', type: 'EFEKT', param: 'Mix', max: 100, value: 25, unit: '%', modes: [
+        ['room', 'Room', 'Krótki pogłos pomieszczenia z wyczuwalnymi odbiciami.'],
+        ['plate', 'Plate', 'Jasny, gęsty ogon jak z płyty pogłosowej.'],
+        ['hall', 'Hall', 'Szeroka, głębsza przestrzeń z dłuższym ogonem.']
+      ] }
     };
     const byId = id => document.getElementById(id);
     const gateParameters = [
@@ -206,6 +218,9 @@
     ];
     const gateDefaults = () => Object.fromEntries(gateParameters.map(([key, , , , , value]) => [key, value]));
     const gateInputs = new Map();
+    const delayParameters = [['feedback', 'Feedback', 85, 32], ['echo', 'Poziom echa', 100, 32]];
+    const delayInputs = new Map();
+    let modeOptionsFor;
     const mobile = matchMedia('(max-width: 950px)');
     const defaults = () => [
       { id: 'gate', on: true, settings: gateDefaults() },
@@ -237,6 +252,9 @@
       for (const [index, block] of blocks.entries()) {
         const card = cards.get(block.id);
         const power = card.querySelector('.power');
+        const info = definitions[block.id];
+        const mode = info.modes?.find(([key]) => key === block.mode) || info.modes?.[0];
+        card.querySelector('.kind').textContent = mode ? info.type + ' · ' + mode[1] : info.type;
         const automatic = block.id === 'cab' && cabIncluded;
         card.classList.toggle('off', !block.on || automatic);
         power.textContent = automatic ? 'W modelu' : block.on ? 'Włączony' : 'Ominięty';
@@ -275,6 +293,26 @@
       byId('gate-controls').hidden = !needsGateControls;
       byId('gate-reduction').hidden = !needsGateControls;
       byId('remove-effect').hidden = needsGateControls;
+      const modes = effect.modes;
+      byId('effect-mode-row').hidden = !modes;
+      byId('effect-voicing').hidden = !modes;
+      byId('delay-controls').hidden = block.id !== 'delay';
+      if (modes) {
+        const select = byId('effect-mode');
+        if (modeOptionsFor !== block.id) {
+          select.replaceChildren(...modes.map(([id, name]) => new Option(name, id)));
+          modeOptionsFor = block.id;
+        }
+        const chosen = modes.find(([id]) => id === block.mode) || modes[0];
+        select.value = chosen[0];
+        byId('effect-voicing').textContent = chosen[2];
+      }
+      if (block.id === 'delay')
+        for (const [key, , , defaultValue] of delayParameters) {
+          const item = delayInputs.get(key);
+          item.input.value = block[key] ?? defaultValue;
+          item.reading.textContent = item.input.value + '%';
+        }
       if (needsGateControls) {
         const settings = { ...gateDefaults(), ...block.settings };
         for (const [key, control] of gateInputs) {
@@ -437,6 +475,27 @@
       const value = Number(event.currentTarget.value);
       change(blocks.map(block => block.id === inspected ? { ...block, value } : block), 'Zmieniono ustawienia efektu.');
     };
+    byId('effect-mode').onchange = event => {
+      const mode = event.currentTarget.value;
+      change(blocks.map(block => block.id === inspected ? { ...block, mode } : block), 'Zmieniono charakter efektu.');
+    };
+    for (const [key, name, max] of delayParameters) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      const reading = document.createElement('output');
+      input.type = 'range';
+      input.min = 0;
+      input.max = max;
+      input.setAttribute('aria-label', name);
+      input.oninput = () => { reading.textContent = input.value + '%'; };
+      input.onchange = () => {
+        change(blocks.map(block => block.id === 'delay' ? { ...block, [key]: Number(input.value) } : block),
+               'Zmieniono ustawienia echa.');
+      };
+      label.append(name, input, reading);
+      byId('delay-controls').append(label);
+      delayInputs.set(key, { input, reading });
+    }
     for (const [key, name, min, max, step, , unit] of gateParameters) {
       const label = document.createElement('label');
       const input = document.createElement('input');

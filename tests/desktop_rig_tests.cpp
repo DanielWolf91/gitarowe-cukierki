@@ -269,6 +269,81 @@ bool checkPracticeTools() {
     return ok;
 }
 
+bool checkEffectVoicings() {
+    using gc::desktop::StudioBlock;
+    using gc::desktop::StudioChain;
+    using gc::desktop::StudioDelay;
+    using gc::desktop::StudioReverb;
+    using gc::desktop::StudioTimeEffects;
+    using Stereo = std::array<std::vector<float>, 2>;
+    auto chain = StudioChain::defaults();
+    chain.slots[3].enabled = true;
+    chain.delayMs = 25;
+    chain.delayFeedback = 53;
+    chain.delayEcho = 70;
+    StudioTimeEffects effects;
+    auto impulse = [&](const StudioChain& settings, bool delay) {
+        Stereo response{std::vector<float>(48000), std::vector<float>(48000)};
+        effects.prepare(48000);
+        effects.setTargets(settings);
+        auto process = [&] {
+            if (delay) effects.processDelay(response[0].data(), response[1].data(), response[0].size());
+            else effects.processReverb(response[0].data(), response[1].data(), response[0].size());
+        };
+        process(); // Settle the parameter smoothers before measuring the impulse.
+        response[0][0] = response[1][0] = 1.0f;
+        process();
+        return response;
+    };
+    const auto digital = impulse(chain, true);
+    chain.delayMode = StudioDelay::tape;
+    const auto tape = impulse(chain, true);
+    chain.delayMode = StudioDelay::pingPong;
+    const auto pingPong = impulse(chain, true);
+    const auto peak = [](const auto& channel, std::size_t first, std::size_t last) {
+        float result = 0;
+        for (auto i = first; i < last; ++i) result = std::max(result, std::abs(channel[i]));
+        return result;
+    };
+    const auto packed = StudioChain::unpack(chain.pack());
+    bool ok = check(packed.delayMode == StudioDelay::pingPong && packed.delayMs == 25 &&
+                    packed.delayFeedback == 53 && packed.delayEcho == 70,
+                    "Packed route preserves delay type, feedback and echo level.");
+    const auto echoArea = [](const auto& channel, std::size_t sample) {
+        float result = 0.0f;
+        for (auto i = sample - 2; i <= sample + 2; ++i) result += channel[i];
+        return result;
+    };
+    ok &= check(std::abs(echoArea(digital[0], 1200) - 0.70f) < 0.01f
+                    && std::abs(echoArea(digital[0], 2400) - 0.70f * 0.53f) < 0.01f
+                    && std::abs(digital[1][1200] - digital[0][1200]) < 0.0001f,
+                "Digital delay preserves the impulse, echo level, feedback and stereo placement.");
+    ok &= check(peak(tape[0], 1090, 1310) > 0.04f && peak(tape[0], 1090, 1310) < 0.5f,
+                "Tape delay should spread and soften the echo.");
+    ok &= check(pingPong[0][1200] > 0.6f && std::abs(pingPong[1][1200]) < 0.001f
+                    && pingPong[1][2400] > 0.3f && std::abs(pingPong[0][2400]) < 0.001f,
+                "Ping-Pong should produce alternating left and right repeats.");
+
+    chain.slots[3] = {StudioBlock::reverb, true};
+    chain.reverbPercent = 100;
+    const auto room = impulse(chain, false);
+    chain.reverbMode = StudioReverb::plate;
+    const auto plate = impulse(chain, false);
+    chain.reverbMode = StudioReverb::hall;
+    const auto hall = impulse(chain, false);
+    ok &= check(StudioChain::unpack(chain.pack()).reverbMode == StudioReverb::hall,
+                "Packed route preserves reverb type.");
+    ok &= check(room[0][1425] > 0.20f && peak(plate[0], 1250, 1425) > 0.05f
+                    && peak(hall[0], 0, 3200) < 0.001f && peak(hall[0], 3200, 5800) > 0.03f,
+                "Room, Plate and Hall should have distinct onset and diffusion.");
+    for (const auto* response : {&digital, &tape, &pingPong, &room, &plate, &hall})
+        for (const auto& channel : *response)
+            ok &= check(std::all_of(channel.begin(), channel.end(), [](float x) {
+                return std::isfinite(x) && std::abs(x) < 2.0f;
+            }), "All delay and reverb modes should produce finite, bounded outputs.");
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -278,8 +353,9 @@ int main() {
     const bool dualMicOk = checkDualMicMix();
     const bool chainOk = checkEditableChain();
     const bool practiceOk = checkPracticeTools();
-    if (routingOk && crunchOk && inputAndGateOk && dualMicOk && chainOk && practiceOk) {
-        std::cout << "Desktop rig, tuner and metronome checks passed.\n";
+    const bool voicingsOk = checkEffectVoicings();
+    if (routingOk && crunchOk && inputAndGateOk && dualMicOk && chainOk && practiceOk && voicingsOk) {
+        std::cout << "Desktop rig, time effects, tuner and metronome checks passed.\n";
         return EXIT_SUCCESS;
     }
     return EXIT_FAILURE;

@@ -571,8 +571,26 @@ private:
                 constexpr std::array maxima{30.0, 1000.0, 100.0};
                 const auto bounded = static_cast<unsigned>(std::lround(std::clamp(number, 0.0, maxima[index - 3])));
                 if (index == 3) chain.driveDb = bounded;
-                if (index == 4) chain.delayMs = bounded;
-                if (index == 5) chain.reverbPercent = bounded;
+                const auto mode = entry.getProperty("mode", {}).toString();
+                if (index == 4) {
+                    chain.delayMs = bounded;
+                    if (mode == "tape") chain.delayMode = StudioDelay::tape;
+                    if (mode == "ping-pong") chain.delayMode = StudioDelay::pingPong;
+                    const auto amount = [&entry](const char* key, unsigned fallback, double maximum) {
+                        const auto raw = entry.getProperty(key, {});
+                        if (!raw.isInt() && !raw.isDouble()) return fallback;
+                        const double value = static_cast<double>(raw);
+                        return std::isfinite(value)
+                            ? static_cast<unsigned>(std::lround(std::clamp(value, 0.0, maximum))) : fallback;
+                    };
+                    chain.delayFeedback = amount("feedback", 32, 85);
+                    chain.delayEcho = amount("echo", 32, 100);
+                }
+                if (index == 5) {
+                    chain.reverbPercent = bounded;
+                    if (mode == "plate") chain.reverbMode = StudioReverb::plate;
+                    if (mode == "hall") chain.reverbMode = StudioReverb::hall;
+                }
             }
         }
         if ((seen & 7u) != 7u) return {};

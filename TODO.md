@@ -13,6 +13,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [x] P0-006 Udostępnić główną zakładkę Tor sygnałowy. [Zaakceptowany edytor](docs/signal-chain-editor-mockup.html) działa w Windows z kolejnością, omijaniem bloków, efektami Overdrive, Delay i Reverb oraz zapisem w presetach. Kompilację Windows x64 i działanie toru sprawdzono automatycznie. Odsłuch przez fizyczny interfejs pozostaje do sprawdzenia.
 - [x] P0-007 Podłączyć tuner do surowego wejścia i metronom do wyjścia audio z tempem TAP. *(Testy wykrywania nut, odstępów kliku i panelu oraz kompilacja Windows x64 przeszły. Zmiany czekają na kolejną paczkę.)*
 - [x] P0-008 Rozbudować bramkę DI o regulację reakcji, tłumienia i histerezy oraz miernik redukcji. *(Testy DSP i panelu wraz z odczytem starszych presetów przeszły. Kompilacja aplikacji i paczka czekają na zgodę użytkownika.)*
+- [x] P0-009 Dodać Delay Digital, Tape i Ping-Pong oraz Reverb Room, Plate i Hall. *(Sprawdzono reakcję na impuls, panoramę echa, panel i zgodność presetów. Kompilacja aplikacji i paczka czekają na zgodę użytkownika.)*
 
 ## P1 — Efekty Gitarowe i Basowe Klasy Studio (`guitar-bass-dsp-fx`)
 - [x] P1-001 Wdrożyć adaptacyjną bramkę szumów z histerezą sterowaną bezpośrednio z surowego sygnału DI (sidechain przed przesterami). *(Done — `DiHysteresisNoiseGate` + testy jednostkowe)*

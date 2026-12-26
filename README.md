@@ -83,6 +83,14 @@ i ustawienia. **Dodaj efekt** udostępnia Overdrive, Delay i Reverb. Kliknij
 nazwę efektu, aby otworzyć jego ustawienia. Kliknięcie nazwy wzmacniacza lub
 kolumny otwiera ich widok. Bypass na dole okna omija cały tor.
 
+W ustawieniach efektu wybierz pole **Charakter**. Delay oferuje **Digital**
+z czystymi powtórkami, **Tape** z ciemniejszym echem i modulacją oraz
+**Ping-Pong** z naprzemiennymi powtórkami stereo. Możesz ustawić czas,
+feedback i poziom echa. Reverb oferuje **Room** z krótszymi odbiciami,
+gęstszy **Plate** i **Hall** z dłuższym ogonem. Typy i parametry zapisują
+się w presetach. Starsze presety używają ustawień Digital i Room.
+Te warianty trafią do kolejnego ZIP-a.
+
 Wejście i wyjście są stałe. NAM oraz Dual IR sumują wejście stereo do mono na
 wejściu danego bloku. Dual IR tworzy stereo na wyjściu. Przy aktywnym modelu
 amp-cab blok Dual IR jest automatycznie omijany.
