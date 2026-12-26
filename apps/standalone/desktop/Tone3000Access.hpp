@@ -81,10 +81,30 @@ public:
     }
 
     std::unique_ptr<NamAmp> takeModel() { return std::move(readyModel_); }
+    bool isBusy() const noexcept { return busy(); }
+    juce::String activeName() const { return activeName_; }
+    bool loadLocal(juce::File file, juce::String name, double rate, bool includesCab) {
+        if (busy() || rate <= 0.0) return false;
+        pendingName_ = std::move(name);
+        includesCab_ = includesCab;
+        operation_ = Operation::load;
+        setStatus(u8"Odtwarzam zapisany model NAM…");
+        request_ = std::async(std::launch::async, [file, rate] {
+            juce::MemoryBlock data;
+            if (!file.existsAsFile() || file.getSize() > maxModelBytes || !file.loadFileAsData(data)) {
+                Reply reply;
+                reply.message = u8"Brak lokalnego pliku NAM dla tego presetu.";
+                return reply;
+            }
+            return decodeModel(data, rate);
+        });
+        return true;
+    }
     bool includesCab() const noexcept { return includesCab_; }
     void deviceChanged() { setStatus(u8"Zmieniono częstotliwość urządzenia. Załaduj model ponownie."); }
-    void setLoaded(bool loaded) {
+    void setLoaded(bool loaded, bool includesCab) {
         activeName_ = loaded ? pendingName_ : juce::String{};
+        activeCab_ = loaded && includesCab;
         setStatus(loaded ? u8"Model w torze. Włącz ponownie odsłuch." : u8"Przywrócono Studio Crunch.");
     }
 
@@ -124,6 +144,7 @@ public:
         state->setProperty("results", juce::var(results_));
         state->setProperty("models", juce::var(models_));
         state->setProperty("active", activeName_);
+        state->setProperty("activeCab", activeCab_);
         return juce::var(state);
     }
 
@@ -140,6 +161,7 @@ private:
         std::unique_ptr<NamAmp> model;
         juce::String message;
     };
+    static constexpr int maxModelBytes = 8 * 1024 * 1024;
 
     bool busy() const noexcept { return request_.valid(); }
     bool connected() const noexcept { return accessToken_.isNotEmpty(); }
@@ -176,7 +198,6 @@ private:
 
     static Reply downloadModel(juce::String url, const juce::String& token, double rate) {
         Reply reply;
-        constexpr int maxBytes = 8 * 1024 * 1024;
         for (int attempts = 0; attempts < 3; ++attempts) {
             if (url.startsWithChar('/')) url = "https://www.tone3000.com" + url;
             if (!url.startsWith("https://") || url.containsAnyOf("\r\n")) break;
@@ -194,18 +215,27 @@ private:
             }
             if (!stream || reply.status != 200) break;
             juce::MemoryBlock data;
-            if (stream->readIntoMemoryBlock(data, maxBytes + 1) > maxBytes || data.getSize() == 0) break;
-            try {
-                auto model = std::make_unique<NamAmp>(static_cast<const char*>(data.getData()), data.getSize(), rate);
-                if (model->rate == rate) reply.model = std::move(model);
-                else reply.message = juce::String{u8"Ten model wymaga ustawienia urządzenia na "}
-                    + juce::String(model->rate, 0) + " Hz.";
-            } catch (const std::exception&) {
-                reply.message = u8"Nie udało się odczytać tego pliku jako modelu mono NAM.";
-            }
-            return reply;
+            if (stream->readIntoMemoryBlock(data, maxModelBytes + 1) > maxModelBytes || data.getSize() == 0) break;
+            return decodeModel(data, rate);
         }
         reply.message = reply.status == 200 ? u8"Plik NAM jest pusty lub za duży." : errorStatus(reply.status);
+        return reply;
+    }
+
+    static Reply decodeModel(const juce::MemoryBlock& data, double rate) {
+        Reply reply;
+        if (data.getSize() == 0 || data.getSize() > maxModelBytes) {
+            reply.message = u8"Plik NAM jest pusty lub za duży.";
+            return reply;
+        }
+        try {
+            auto model = std::make_unique<NamAmp>(static_cast<const char*>(data.getData()), data.getSize(), rate);
+            if (model->rate == rate) reply.model = std::move(model);
+            else reply.message = juce::String{u8"Ten model wymaga ustawienia urządzenia na "}
+                + juce::String(model->rate, 0) + " Hz.";
+        } catch (const std::exception&) {
+            reply.message = u8"Nie udało się odczytać tego pliku jako modelu mono NAM.";
+        }
         return reply;
     }
 
@@ -322,6 +352,7 @@ private:
     juce::String pendingName_, activeName_;
     std::unique_ptr<NamAmp> readyModel_;
     bool includesCab_{false};
+    bool activeCab_{false};
     Clock::time_point expiresAt_{}, nextPoll_{};
     std::chrono::seconds pollInterval_{5};
     std::future<Reply> request_;

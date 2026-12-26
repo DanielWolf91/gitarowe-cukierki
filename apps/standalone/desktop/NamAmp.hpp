@@ -12,7 +12,7 @@ class NamAmp final : public dsp::IAudioNode {
 public:
     static constexpr int blockSize = 256;
 
-    NamAmp(const char* json, std::size_t length, double deviceRate) {
+    NamAmp(const char* json, std::size_t length, double deviceRate) : source(json, length) {
         model_ = nam::get_dsp(nlohmann::json::parse(json, json + length));
         if (!model_ || model_->NumInputChannels() != 1 || model_->NumOutputChannels() != 1)
             throw std::runtime_error("Mono .nam required");
@@ -32,6 +32,7 @@ public:
     }
 
     double rate{};
+    const std::string source;
 
 private:
     std::unique_ptr<nam::DSP> model_;

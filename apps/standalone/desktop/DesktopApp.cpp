@@ -4,6 +4,7 @@
 #include <BinaryData.h>
 #if JUCE_WINDOWS
 #include "StudioView.hpp"
+#include "StudioPresets.hpp"
 #include "Tone3000Access.hpp"
 #endif
 
@@ -413,7 +414,7 @@ private:
 #if JUCE_WINDOWS
         if (studio_ != nullptr && studioReady_ && !showingSettings_) {
             auto state = std::make_unique<juce::DynamicObject>();
-            state->setProperty("ready", ready && ampPlaying_);
+            state->setProperty("ready", ready && ampPlaying_ && !presetPending_.isObject() && !localLoading_);
             state->setProperty("monitoring", monitoring);
             state->setProperty("inputPeak", callback_.rig.inputPeak());
             state->setProperty("outputPeak", callback_.rig.outputPeak());
@@ -427,7 +428,11 @@ private:
     void handleStudioCommand(const juce::var& message) {
         const auto command = message.getProperty("command", {}).toString();
         const auto value = message.getProperty("value", {});
-        if (command == "toneConnect" && value.isString()) {
+        if (command == "presetSave" && value.isObject()) {
+            savePreset(value);
+        } else if (command == "presetLoad" && value.isString()) {
+            loadPreset(value.toString());
+        } else if (command == "toneConnect" && value.isString()) {
             tone3000_.connect(value.toString());
         } else if (command == "toneDisconnect") {
             tone3000_.disconnect();
@@ -439,10 +444,11 @@ private:
             tone3000_.search(value.toString());
         } else if (command == "toneModels" && value.isInt()) {
             tone3000_.listModels(static_cast<int>(value));
-        } else if (command == "toneLoad" && value.isInt()) {
+        } else if (command == "toneLoad" && value.isInt() && !presetPending_.isObject() && !localLoading_) {
             auto* device = devices_.getCurrentAudioDevice();
             tone3000_.loadModel(static_cast<int>(value), device ? device->getCurrentSampleRate() : 0.0);
-        } else if (command == "toneUnload") {
+        } else if (command == "toneUnload" && !localLoading_) {
+            presetPending_ = juce::var{};
             installNam({}, false);
         } else if (command == "cabMic") {
             const auto index = value.getProperty("index", {});
@@ -469,9 +475,17 @@ private:
         } else if (command == "ready") {
             studioReady_ = true;
             tone3000_.requestUpdate();
+            const auto last = properties_.getValue("lastStudioPreset");
+            if (last.isNotEmpty()) {
+                loadPreset(last);
+                if (presetId_.isNotEmpty() && properties_.getXmlValue("audioDevice") != nullptr)
+                    openAudio();
+            }
+            publishPresets();
         } else if (command == "settings") {
             audioButton_.triggerClick();
-        } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_) {
+        } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_
+                   && !presetPending_.isObject() && !localLoading_) {
             callback_.rig.setMonitoring(!callback_.rig.isMonitoring());
         } else if (command == "bypass" && value.isBool()) {
             callback_.rig.setBypass(static_cast<bool>(value));
@@ -490,12 +504,83 @@ private:
         }
     }
 
+    void publishPresets(juce::String message = {}, juce::var controls = {}) {
+        auto* state = new juce::DynamicObject();
+        state->setProperty("items", presets_.list());
+        state->setProperty("selected", presetId_);
+        state->setProperty("message", message);
+        state->setProperty("controls", controls);
+        studio_->emitEventIfBrowserIsVisible("presets", juce::var(state));
+    }
+
+    void savePreset(const juce::var& request) {
+        const auto controls = request.getProperty("controls", {});
+        const auto name = request.getProperty("name", {}).toString().trim().substring(0, 64);
+        if (!controls.isObject() || name.isEmpty() || juce::JSON::toString(controls).length() > 4096) return;
+        if (presetPending_.isObject() || localLoading_ || tone3000_.isBusy()) {
+            publishPresets(u8"Poczekaj na zakończenie ładowania modelu.");
+            return;
+        }
+        const auto id = static_cast<bool>(request.getProperty("replace", false)) && !presetId_.isEmpty()
+            ? presetId_ : juce::Uuid{}.toString();
+        auto* snapshot = new juce::DynamicObject();
+        juce::var record(snapshot);
+        snapshot->setProperty("version", 1);
+        snapshot->setProperty("name", name);
+        snapshot->setProperty("controls", controls);
+        if (activeNam_) {
+            if (activeModelId_.isEmpty()) activeModelId_ = juce::Uuid{}.toString();
+            if (!presets_.saveModel(activeModelId_, activeNam_->source)) {
+                publishPresets(u8"Nie udało się zapisać lokalnego modelu NAM.");
+                return;
+            }
+            snapshot->setProperty("model", activeModelId_);
+            snapshot->setProperty("modelName", tone3000_.activeName());
+            snapshot->setProperty("rate", activeNam_->rate);
+            snapshot->setProperty("includesCab", activeIncludesCab_);
+        }
+        if (!presets_.save(id, record)) {
+            publishPresets(u8"Nie udało się zapisać presetu.");
+            return;
+        }
+        selectPreset(id);
+        publishPresets(u8"Zapisano preset.");
+    }
+
+    void loadPreset(const juce::String& id) {
+        if (localLoading_ || tone3000_.isBusy()) {
+            publishPresets(u8"Poczekaj na zakończenie bieżącej operacji.");
+            return;
+        }
+        const auto preset = presets_.load(id);
+        if (!preset.isObject()) {
+            publishPresets(u8"Nie udało się otworzyć presetu.");
+            return;
+        }
+        installNam({}, false);
+        selectPreset(id);
+        const auto model = preset.getProperty("model", {}).toString();
+        const bool hasModel = StudioPresets::validId(model);
+        presetPending_ = hasModel ? preset : juce::var{};
+        lastPresetRate_ = -1.0;
+        publishPresets(hasModel ? u8"Odtwarzam preset z modelem NAM." : u8"Wczytano preset.",
+                       preset.getProperty("controls", {}));
+    }
+
+    void selectPreset(const juce::String& id) {
+        presetId_ = id;
+        properties_.setValue("lastStudioPreset", id);
+        properties_.saveIfNeeded();
+    }
+
     void installNam(std::unique_ptr<NamAmp> model, bool includesCab) {
         devices_.removeAudioCallback(&callback_);
         const auto rate = model ? model->rate : 0.0;
         callback_.rig.setAmp(model.get(), rate, includesCab);
         activeNam_ = std::move(model);
-        tone3000_.setLoaded(activeNam_ != nullptr);
+        activeIncludesCab_ = includesCab;
+        activeModelId_.clear();
+        tone3000_.setLoaded(activeNam_ != nullptr, includesCab);
         devices_.addAudioCallback(&callback_);
     }
 #endif
@@ -504,19 +589,38 @@ private:
 #if JUCE_WINDOWS
         tone3000_.tick();
         auto* device = devices_.getCurrentAudioDevice();
+        if (presetPending_.isObject() && !tone3000_.isBusy()) {
+            const double rate = static_cast<double>(presetPending_.getProperty("rate", 0.0));
+            const auto currentRate = device ? device->getCurrentSampleRate() : 0.0;
+            if (currentRate > 0.0 && rate == currentRate) {
+                pendingModelId_ = presetPending_.getProperty("model", {}).toString();
+                localLoading_ = tone3000_.loadLocal(presets_.modelFile(pendingModelId_),
+                    presetPending_.getProperty("modelName", "NAM").toString(), rate,
+                    static_cast<bool>(presetPending_.getProperty("includesCab", false)));
+                if (localLoading_) presetPending_ = juce::var{};
+            } else if (lastPresetRate_ != currentRate && studioReady_ && !showingSettings_) {
+                lastPresetRate_ = currentRate;
+                publishPresets(juce::String{u8"Ustaw urządzenie audio na "} + juce::String(rate, 0) + " Hz.");
+            }
+        }
         if (activeNam_ && device && device->getCurrentSampleRate() != activeNam_->rate) {
             installNam({}, false);
             tone3000_.deviceChanged();
         }
         if (auto model = tone3000_.takeModel()) {
-            if (device != nullptr && device->getCurrentSampleRate() == model->rate)
+            if (device != nullptr && device->getCurrentSampleRate() == model->rate) {
                 installNam(std::move(model), tone3000_.includesCab());
-            else
+                if (localLoading_) activeModelId_ = pendingModelId_;
+            } else
                 tone3000_.deviceChanged();
         }
+        const bool finishedLocal = localLoading_ && !tone3000_.isBusy();
+        if (finishedLocal) localLoading_ = false;
         if (studio_ != nullptr && studioReady_ && !showingSettings_) {
-            if (const auto update = tone3000_.takeUpdate())
+            if (const auto update = tone3000_.takeUpdate()) {
                 studio_->emitEventIfBrowserIsVisible("toneState", *update);
+                if (finishedLocal) publishPresets(update->getProperty("status", {}).toString());
+            }
         }
 #endif
         inputMeter_.update(callback_.rig.inputPeak());
@@ -540,6 +644,11 @@ private:
     bool initialised_{false};
 #if JUCE_WINDOWS
     Tone3000Access tone3000_;
+    StudioPresets presets_{properties_.getFile().getSiblingFile("Presets")};
+    juce::String presetId_, activeModelId_, pendingModelId_;
+    juce::var presetPending_;
+    double lastPresetRate_{-1.0};
+    bool activeIncludesCab_{false}, localLoading_{false};
     std::unique_ptr<NamAmp> activeNam_;
     std::unique_ptr<StudioView> studio_;
     bool studioReady_{false};

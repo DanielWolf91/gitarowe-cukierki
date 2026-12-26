@@ -22,7 +22,7 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Wersja testowa Windows x64 do pobrania: [ZIP z odtwarzaniem NAM](downloads/gitarowe-cukierki-windows-nam-preview.zip).
+Wersja testowa Windows x64 do pobrania: [ZIP z presetami NAM](downloads/gitarowe-cukierki-windows-presets-preview.zip).
 Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
 instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
 
@@ -62,7 +62,18 @@ Włącz ponownie odsłuch, gdy pojawi się nazwa aktywnego modelu. Model mono NA
 zastępuje Studio Crunch między bramką a kolumną. Modele typu amp-cab mają już
 kolumnę i omijają Dual IR. Przycisk **Przywróć Studio Crunch** usuwa model z toru.
 Częstotliwość urządzenia musi być zgodna z modelem, zwykle 48 kHz. Wyszukiwanie
-nagraniem i zapis modeli między uruchomieniami są w przygotowaniu.
+nagraniem jest w przygotowaniu.
+
+**Tor sygnałowy** jest pod górnymi kontrolkami. Pokazuje kolejność bloków
+i nazwę aktywnego modelu. Kliknięcie wzmacniacza lub kolumny otwiera ich widok.
+Gdy działa bypass, pasek pokazuje sygnał dry pomiędzy wejściem i wyjściem.
+
+**SAVE AS** tworzy nazwany preset, a **SAVE** aktualizuje wybrany zapis.
+Wybór zapisanych presetów jest w rozwijanym menu pod ich nazwą. Zapis obejmuje
+parametry używane w torze i kopię aktywnego NAM w lokalnym katalogu `Presets`
+obok ustawień aplikacji w profilu Windows. Po uruchomieniu aplikacja odtwarza
+ostatni zapisany lub wybrany preset z tego katalogu bez logowania do TONE3000.
+Odsłuch trzeba włączyć ręcznie.
 
 Inferencję wykonuje [NeuralAmpModelerCore v0.6.2](https://github.com/sdatkinson/NeuralAmpModelerCore/tree/v0.6.2)
 z [Eigen 3.4.0](https://gitlab.com/libeigen/eigen/-/tree/3.4.0).

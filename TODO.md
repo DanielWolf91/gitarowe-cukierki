@@ -9,7 +9,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [x] P0-002 Wdrożyć bezpieczny wątkowo graf sygnałowy `SignalChainGraph`, wygładzanie parametrów `ParameterSmoother`, ochronę FTZ/DAZ oraz kalibrację wejścia w `dBu`. *(Done — 1.40% CPU @ 48 kHz / 64 próbki)*
 - [x] P0-003 Przygotować dwuslotowy mechanizm bezszwowego przełączania scen (*Gapless Scene Crossfade*) bez alokacji w wątku audio. *(Done — test ciągłości 440 Hz bez kliknięć zaliczony)*
 - [ ] P0-004 Podpiąć warstwę Audio I/O Windows (JUCE 8: WASAPI, ewentualnie ASIO) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip. *(W toku — aplikacja JUCE z wyborem urządzenia i bufora, presetem Studio Crunch, miernikami oraz danymi o latencji ze sterownika. Pozostały pomiar pętli i weryfikacja na Windows.)*
-- [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — Windows wyświetla makietę przez WebView2. Podłączono ustawienia urządzeń, mierniki, Input, Gate, Drive, Output, bypass, odsłuch i miks dwóch wbudowanych mikrofonów. Pozostały niezależne modele wzmacniaczy, zapis presetów, import własnych IR, efekty, tuner, metronom, MIDI, TONE3000 i AI Capture.)*
+- [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — działają ustawienia urządzeń, podstawowy tor, Dual IR, pasek toru i lokalne presety z NAM. Pozostały import własnych IR, efekty, tuner, metronom, MIDI i AI Capture.)*
 
 ## P1 — Efekty Gitarowe i Basowe Klasy Studio (`guitar-bass-dsp-fx`)
 - [x] P1-001 Wdrożyć adaptacyjną bramkę szumów z histerezą sterowaną bezpośrednio z surowego sygnału DI (sidechain przed przesterami). *(Done — `DiHysteresisNoiseGate` + testy jednostkowe)*
@@ -35,7 +35,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 
 ## P4 — Integracja z Portalem TONE3000 i Tone2Vec (`neural-capture-tone3000`)
 - [ ] P4-001 Podpiąć logowanie i katalog TONE3000. *(W toku — aplikacja Windows używa Device Flow z Publishable Key, otwiera aktywację w przeglądarce i wyszukuje brzmienia NAM A2. Sesja działa w pamięci. Pozostały weryfikacja z rzeczywistym kontem, wznowienie sesji i osobny przepływ z PKCE.)*
-- [ ] P4-002 Wdrożyć wybór i ładowanie modeli TONE3000. *(W toku — katalog Windows wyświetla modele NAM A2 i pobiera wybrany model do toru. Pozostał test pobierania na koncie TONE3000, zapis w presecie oraz przepływy `prompt=select_tone` i `prompt=load_tone`.)*
+- [ ] P4-002 Wdrożyć wybór i ładowanie modeli TONE3000. *(W toku — Windows pobiera model NAM A2 do toru, zapisuje go lokalnie z presetem i przywraca bez logowania. Pozostał test pobierania na koncie TONE3000 oraz przepływy `prompt=select_tone` i `prompt=load_tone`.)*
 - [ ] P4-003 Zsynchronizować bibliotekę użytkownika (`/tones/favorited`, `/downloaded`, `/created`, `/trending`, `/latest`) z lokalnym cache offline.
 - [ ] P4-004 Wdrożyć skaner dyskowy rozpoznający lokalne pliki `.nam` i `.wav` po hashu zawartości (`GET /api/v1/models/lookup?content_hash=...`).
 - [ ] P4-005 Wdrożyć **Wyszukiwanie Brzmienia Dźwiękiem (Tone2Vec Search-by-Audio)**: wysyłka 2–30 s próbki WAV do `POST /api/v1/embeddings` i dobór najbliższych brzmień z `POST /api/v1/models/similar`.
