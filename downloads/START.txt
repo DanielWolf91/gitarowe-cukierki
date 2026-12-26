@@ -21,5 +21,9 @@ Otwórz panel TONE3000 i podaj Publishable Key (t3k_pub_…) z ustawień konta.
 Kliknij Połącz, skopiuj kod, otwórz TONE3000 i potwierdź dostęp w przeglądarce.
 Po zalogowaniu możesz przeglądać katalog. Sesja jest przechowywana w pamięci
 do zamknięcia aplikacji lub wygaśnięcia dostępu.
+Wybierz brzmienie (Pokaż modele) i kliknij Wczytaj do toru przy wybranym modelu.
+Gdy nazwa modelu pojawi się w sekcji W torze, włącz ponownie odsłuch.
+Jeśli aplikacja zgłosi różnicę częstotliwości, ustaw podaną wartość w ustawieniach
+audio i ponów wczytywanie. Przycisk Przywróć Studio Crunch usuwa model z toru.
 
 Zgłoszenia błędów: https://github.com/DanielWolf91/gitarowe-cukierki/issues

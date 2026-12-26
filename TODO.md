@@ -27,7 +27,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [ ] P2-005 Dodać post-processing wygenerowanych IR (kontrola SNR, konwersja minimum-phase, eksport `.wav` z hashem `ir-content-v1:`).
 
 ## P3 — Moduł Uczenia Brzmienia AI Capture (`neural-capture-tone3000`)
-- [ ] P3-001 Zintegrować submoduły C++ `NeuralAmpModelerCore` (obsługa NAM A1, **A2** oraz **A2-Lite**) i `RTNeural` z optymalizacją SIMD (AVX2 / ARM NEON).
+- [ ] P3-001 Zintegrować silniki `NeuralAmpModelerCore` i `RTNeural`. *(W toku — Windows używa NeuralAmpModelerCore z obsługą NAM A2 w torze mono przy zgodnej częstotliwości urządzenia. Pozostały resampling, kalibracja wejścia i dalsze silniki.)*
 - [ ] P3-002 Zbudować kreator połączeń Re-Ampingu z automatycznym pomiarem latencji pętli i walidacją poziomów.
 - [ ] P3-003 Przygotować sygnał treningowy oraz pipeline uczenia PyTorch z raportowaniem metryki `ToneCaptureAnalyzer::evaluateCaptureEsr` na żywo przez IPC.
 - [ ] P3-004 Dodać ślepy odsłuch A/B na żywo (Wzmacniacz w pętli vs Wytrenowany Model AI z wyrównaniem LUFS).
@@ -35,7 +35,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 
 ## P4 — Integracja z Portalem TONE3000 i Tone2Vec (`neural-capture-tone3000`)
 - [ ] P4-001 Podpiąć logowanie i katalog TONE3000. *(W toku — aplikacja Windows używa Device Flow z Publishable Key, otwiera aktywację w przeglądarce i wyszukuje brzmienia NAM A2. Sesja działa w pamięci. Pozostały weryfikacja z rzeczywistym kontem, wznowienie sesji i osobny przepływ z PKCE.)*
-- [ ] P4-002 Wdrożyć przepływy `prompt=select_tone` (`architecture=2`, `calibrated=true`, `preview=true`) i `prompt=load_tone`.
+- [ ] P4-002 Wdrożyć wybór i ładowanie modeli TONE3000. *(W toku — katalog Windows wyświetla modele NAM A2 i pobiera wybrany model do toru. Pozostał test pobierania na koncie TONE3000, zapis w presecie oraz przepływy `prompt=select_tone` i `prompt=load_tone`.)*
 - [ ] P4-003 Zsynchronizować bibliotekę użytkownika (`/tones/favorited`, `/downloaded`, `/created`, `/trending`, `/latest`) z lokalnym cache offline.
 - [ ] P4-004 Wdrożyć skaner dyskowy rozpoznający lokalne pliki `.nam` i `.wav` po hashu zawartości (`GET /api/v1/models/lookup?content_hash=...`).
 - [ ] P4-005 Wdrożyć **Wyszukiwanie Brzmienia Dźwiękiem (Tone2Vec Search-by-Audio)**: wysyłka 2–30 s próbki WAV do `POST /api/v1/embeddings` i dobór najbliższych brzmień z `POST /api/v1/models/similar`.

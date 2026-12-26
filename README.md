@@ -22,7 +22,7 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Wersja testowa Windows x64 do pobrania: [ZIP z TONE3000](downloads/gitarowe-cukierki-windows-tone3000-preview.zip).
+Wersja testowa Windows x64 do pobrania: [ZIP z odtwarzaniem NAM](downloads/gitarowe-cukierki-windows-nam-preview.zip).
 Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
 instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
 
@@ -55,8 +55,17 @@ W panelu **TONE3000** podaj **Publishable Key** (`t3k_pub_…`) z ustawień kont
 Kliknij **Połącz**, skopiuj wyświetlony kod i użyj **Otwórz TONE3000**, aby
 potwierdzić dostęp w przeglądarce. Po zalogowaniu aplikacja wyświetli popularne
 brzmienia, a wyszukiwarka filtruje katalog NAM A2. Sesja działa do wygaśnięcia
-lub zamknięcia aplikacji. Tokeny pozostają w pamięci procesu. Odtwarzanie modeli
-z katalogu i wyszukiwanie nagraniem są w przygotowaniu.
+lub zamknięcia aplikacji. Tokeny pozostają w pamięci procesu.
+
+Wybierz brzmienie i kliknij **Pokaż modele**, a następnie **Wczytaj do toru**.
+Włącz ponownie odsłuch, gdy pojawi się nazwa aktywnego modelu. Model mono NAM
+zastępuje Studio Crunch między bramką a kolumną. Modele typu amp-cab mają już
+kolumnę i omijają Dual IR. Przycisk **Przywróć Studio Crunch** usuwa model z toru.
+Częstotliwość urządzenia musi być zgodna z modelem, zwykle 48 kHz. Wyszukiwanie
+nagraniem i zapis modeli między uruchomieniami są w przygotowaniu.
+
+Inferencję wykonuje [NeuralAmpModelerCore v0.6.2](https://github.com/sdatkinson/NeuralAmpModelerCore/tree/v0.6.2)
+z [Eigen 3.4.0](https://gitlab.com/libeigen/eigen/-/tree/3.4.0).
 
 Do kompilacji potrzebne są CMake 3.22 lub nowszy, kompilator C++20 i JUCE 8.0.12. CMake pobiera przypiętą
 wersję JUCE przy pierwszej konfiguracji. Można wskazać lokalną kopię źródeł przez

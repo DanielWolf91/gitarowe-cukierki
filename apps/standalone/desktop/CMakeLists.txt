@@ -46,6 +46,27 @@ target_compile_definitions(gitarowe_cukierki PRIVATE JUCE_USE_CURL=0)
 target_link_libraries(gitarowe_cukierki PRIVATE gc_desktop_art gc_ir_engine juce::juce_audio_devices juce::juce_gui_basics)
 
 if(WIN32)
+    FetchContent_Declare(gc_nam
+        URL https://codeload.github.com/sdatkinson/NeuralAmpModelerCore/tar.gz/refs/tags/v0.6.2
+        URL_HASH SHA256=c5431689c06970f4314d7457558b0de6a399a7a2ec373cd9c41a3a28517ed4af
+        DOWNLOAD_NAME NeuralAmpModelerCore-0.6.2.tar.gz
+        SOURCE_SUBDIR NAM
+    )
+    FetchContent_Declare(gc_eigen
+        URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz
+        URL_HASH SHA256=8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72
+        SOURCE_SUBDIR Eigen
+    )
+    FetchContent_MakeAvailable(gc_nam gc_eigen)
+    file(GLOB gc_nam_sources CONFIGURE_DEPENDS
+        "${gc_nam_SOURCE_DIR}/NAM/*.cpp" "${gc_nam_SOURCE_DIR}/NAM/*/*.cpp")
+    add_library(gc_nam_runtime OBJECT ${gc_nam_sources})
+    target_include_directories(gc_nam_runtime SYSTEM PUBLIC
+        "${gc_nam_SOURCE_DIR}" "${gc_nam_SOURCE_DIR}/Dependencies/nlohmann"
+        "${gc_eigen_SOURCE_DIR}")
+    target_compile_definitions(gc_nam_runtime PUBLIC NAM_SAMPLE_FLOAT PRIVATE NOMINMAX NAM_ENABLE_A2_FAST)
+    target_link_libraries(gitarowe_cukierki PRIVATE gc_nam_runtime)
+
     juce_add_binary_data(gc_studio_assets
         NAMESPACE StudioAssets
         HEADER_NAME StudioAssets.h

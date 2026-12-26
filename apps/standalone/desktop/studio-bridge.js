@@ -142,6 +142,11 @@
       <button type="button" data-tone="disconnect">Rozłącz</button>
     </div>
     <p class="text-xs text-zinc-400" role="status" data-tone="status">Połącz konto za pomocą Publishable Key.</p>
+    <div class="gc-tone-form" data-tone="active-panel" hidden>
+      <strong data-tone="active"></strong>
+      <button type="button" data-tone="unload">Przywróć Studio Crunch</button>
+    </div>
+    <ul class="space-y-2 text-xs" data-tone="models"></ul>
     <ul class="space-y-2 text-xs" data-tone="results"></ul>`;
   const tone = name => tonePanel.querySelector('[data-tone="' + name + '"]');
   for (const [form, command] of [['connect', 'toneConnect'], ['search', 'toneSearch']]) {
@@ -154,6 +159,7 @@
   }
   for (const [button, command] of [['copy', 'toneCopyCode'], ['open', 'toneActivate'], ['disconnect', 'toneDisconnect']])
     tone(button).addEventListener('click', () => send(command));
+  tone('unload').addEventListener('click', () => send('toneUnload'));
   backend.addEventListener('toneState', state => {
     tone('connect').hidden = state.connected || state.pending;
     tone('activate').hidden = !state.code;
@@ -163,12 +169,22 @@
     tone('status').textContent = state.status;
     tone('connect').querySelector('button').disabled = state.busy;
     tone('search').querySelector('button').disabled = state.busy;
-    const titles = state.results.map(title => {
+    tone('active-panel').hidden = !state.active;
+    tone('active').textContent = 'W torze: ' + state.active;
+    const row = (title, label, command, value) => {
       const entry = document.createElement('li');
-      entry.textContent = title;
+      entry.className = 'gc-tone-form';
+      const button = document.createElement('button');
+      button.textContent = title + ' · ' + label;
+      button.disabled = state.busy;
+      button.addEventListener('click', () => send(command, value));
+      entry.append(button);
       return entry;
-    });
-    tone('results').replaceChildren(...titles);
+    };
+    tone('results').replaceChildren(...state.results.map(item =>
+      row(item.title, 'Pokaż modele', 'toneModels', item.id)));
+    tone('models').replaceChildren(...state.models.map((title, index) =>
+      row(title, 'Wczytaj do toru', 'toneLoad', index)));
   });
 
   const phaseB = byId('phaseBtnA').cloneNode(true);

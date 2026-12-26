@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_core/juce_core.h>
+#include "NamAmp.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -36,6 +37,8 @@ public:
         userCode_.clear();
         accessToken_.clear();
         results_.clear();
+        models_.clear();
+        modelUrls_.clear();
         setStatus(u8"Rozłączono TONE3000.");
     }
 
@@ -43,17 +46,53 @@ public:
         if (!connected() || busy()) return;
         query = query.trim().substring(0, 100);
         results_.clear();
+        models_.clear();
+        modelUrls_.clear();
         setStatus(u8"Pobieram brzmienia…");
         const auto path = query.isEmpty() ? juce::String{"/tones/trending"}
             : "/tones/search?format=nam&architecture=2&page_size=12&query=" + formValue(query);
         start(Operation::catalog, path, {}, accessToken_);
     }
 
+    void listModels(int id) {
+        if (!connected() || busy() || id <= 0) return;
+        const auto* tone = std::find_if(results_.begin(), results_.end(), [id](const auto& entry) {
+            return static_cast<int>(entry.getProperty("id", 0)) == id;
+        });
+        if (tone == results_.end()) return;
+        includesCab_ = tone->getProperty("gear", {}).toString() == "amp-cab";
+        models_.clear();
+        modelUrls_.clear();
+        setStatus(u8"Pobieram listę modeli NAM A2…");
+        start(Operation::models, "/models?tone_id=" + juce::String(id) + "&architecture=2", {}, accessToken_);
+    }
+
+    void loadModel(int index, double deviceRate) {
+        if (!connected() || busy() || !juce::isPositiveAndBelow(index, modelUrls_.size())) return;
+        if (deviceRate <= 0) { setStatus(u8"Najpierw wybierz urządzenie w ustawieniach audio."); return; }
+        operation_ = Operation::load;
+        pendingName_ = models_[index].toString();
+        auto url = modelUrls_[index];
+        auto token = accessToken_;
+        setStatus(u8"Pobieram i przygotowuję model NAM…");
+        request_ = std::async(std::launch::async, [url, token, deviceRate] {
+            return downloadModel(url, token, deviceRate);
+        });
+    }
+
+    std::unique_ptr<NamAmp> takeModel() { return std::move(readyModel_); }
+    bool includesCab() const noexcept { return includesCab_; }
+    void deviceChanged() { setStatus(u8"Zmieniono częstotliwość urządzenia. Załaduj model ponownie."); }
+    void setLoaded(bool loaded) {
+        activeName_ = loaded ? pendingName_ : juce::String{};
+        setStatus(loaded ? u8"Model w torze. Włącz ponownie odsłuch." : u8"Przywrócono Studio Crunch.");
+    }
+
     void tick() {
         if (busy()) {
             if (request_.wait_for(std::chrono::seconds{0}) != std::future_status::ready) return;
             auto reply = request_.get();
-            if (!discardResult_) complete(reply);
+            if (!discardResult_) complete(std::move(reply));
             discardResult_ = false;
             dirty_ = true;
         }
@@ -83,6 +122,8 @@ public:
         state->setProperty("pending", deviceCode_.isNotEmpty());
         state->setProperty("busy", busy());
         state->setProperty("results", juce::var(results_));
+        state->setProperty("models", juce::var(models_));
+        state->setProperty("active", activeName_);
         return juce::var(state);
     }
 
@@ -92,10 +133,12 @@ public:
 
 private:
     using Clock = std::chrono::steady_clock;
-    enum class Operation { device, token, catalog };
+    enum class Operation { device, token, catalog, models, load };
     struct Reply {
         int status = 0;
         juce::var body;
+        std::unique_ptr<NamAmp> model;
+        juce::String message;
     };
 
     bool busy() const noexcept { return request_.valid(); }
@@ -131,6 +174,41 @@ private:
         return reply;
     }
 
+    static Reply downloadModel(juce::String url, const juce::String& token, double rate) {
+        Reply reply;
+        constexpr int maxBytes = 8 * 1024 * 1024;
+        for (int attempts = 0; attempts < 3; ++attempts) {
+            if (url.startsWithChar('/')) url = "https://www.tone3000.com" + url;
+            if (!url.startsWith("https://") || url.containsAnyOf("\r\n")) break;
+            // Credentials only go to the documented API origin, even across a redirect.
+            const auto headers = url.startsWith("https://www.tone3000.com/")
+                ? "Authorization: Bearer " + token + "\r\n" : juce::String{};
+            juce::StringPairArray response;
+            auto stream = juce::URL{url}.createInputStream(
+                juce::URL::InputStreamOptions{juce::URL::ParameterHandling::inAddress}
+                    .withExtraHeaders(headers).withStatusCode(&reply.status).withResponseHeaders(&response)
+                    .withNumRedirectsToFollow(0).withConnectionTimeoutMs(8000));
+            if (reply.status >= 300 && reply.status < 400) {
+                url = response.getValue("Location", {});
+                continue;
+            }
+            if (!stream || reply.status != 200) break;
+            juce::MemoryBlock data;
+            if (stream->readIntoMemoryBlock(data, maxBytes + 1) > maxBytes || data.getSize() == 0) break;
+            try {
+                auto model = std::make_unique<NamAmp>(static_cast<const char*>(data.getData()), data.getSize(), rate);
+                if (model->rate == rate) reply.model = std::move(model);
+                else reply.message = juce::String{u8"Ten model wymaga ustawienia urządzenia na "}
+                    + juce::String(model->rate, 0) + " Hz.";
+            } catch (const std::exception&) {
+                reply.message = u8"Nie udało się odczytać tego pliku jako modelu mono NAM.";
+            }
+            return reply;
+        }
+        reply.message = reply.status == 200 ? u8"Plik NAM jest pusty lub za duży." : errorStatus(reply.status);
+        return reply;
+    }
+
     void start(Operation operation, juce::String path, juce::String form, juce::String bearer = {}) {
         operation_ = operation;
         request_ = std::async(std::launch::async,
@@ -140,11 +218,14 @@ private:
         dirty_ = true;
     }
 
-    void complete(const Reply& reply) {
+    void complete(Reply reply) {
         const auto& body = reply.body;
         const auto error = body.getProperty("error", {}).toString();
         const bool ok = reply.status == 200;
-        if (operation_ == Operation::device) {
+        if (operation_ == Operation::load) {
+            readyModel_ = std::move(reply.model);
+            setStatus(readyModel_ ? u8"Model gotowy. Włącz ponownie odsłuch." : reply.message);
+        } else if (operation_ == Operation::device) {
             const auto secret = body.getProperty("device_code", {}).toString();
             const auto code = body.getProperty("user_code", {}).toString();
             const auto expires = static_cast<int>(body.getProperty("expires_in", 0));
@@ -185,13 +266,32 @@ private:
             setStatus(u8"Sesja TONE3000 jest nieaktywna. Połącz ponownie.");
         } else if (!ok) {
             setStatus(errorStatus(reply.status));
+        } else if (operation_ == Operation::models) {
+            const auto data = body.getProperty("data", {});
+            if (const auto* items = data.getArray()) {
+                for (const auto& item : *items) {
+                    if (models_.size() == 24) break;
+                    const auto url = item.getProperty("model_url", {}).toString();
+                    if (url.isEmpty()) continue;
+                    const auto name = item.getProperty("name", {}).toString().substring(0, 100);
+                    models_.add(name.isEmpty() ? "NAM " + item.getProperty("id", {}).toString() : name);
+                    modelUrls_.add(url);
+                }
+            }
+            setStatus(models_.isEmpty() ? u8"Brak modeli NAM A2 do załadowania." : u8"Wybierz model do toru sygnałowego.");
         } else {
             const auto data = body.getProperty("data", {});
             if (const auto* items = data.getArray()) {
                 for (const auto& item : *items) {
                     if (results_.size() == 12) break;
                     const auto title = item.getProperty("title", {}).toString().substring(0, 200);
-                    if (title.isNotEmpty()) results_.add(title);
+                    const auto id = item.getProperty("id", 0);
+                    if (title.isEmpty() || static_cast<int>(id) <= 0) continue;
+                    auto row = std::make_unique<juce::DynamicObject>();
+                    row->setProperty("id", id);
+                    row->setProperty("title", title);
+                    row->setProperty("gear", item.getProperty("gear", {}));
+                    results_.add(juce::var(row.release()));
                 }
                 setStatus(results_.isEmpty() ? u8"Nie znaleziono brzmień." : u8"Połączono z katalogiem TONE3000.");
             } else {
@@ -217,7 +317,11 @@ private:
 
     juce::String clientId_, deviceCode_, userCode_, accessToken_;
     juce::String status_{u8"Połącz konto, aby przeglądać katalog TONE3000."};
-    juce::Array<juce::var> results_;
+    juce::Array<juce::var> results_, models_;
+    juce::StringArray modelUrls_;
+    juce::String pendingName_, activeName_;
+    std::unique_ptr<NamAmp> readyModel_;
+    bool includesCab_{false};
     Clock::time_point expiresAt_{}, nextPoll_{};
     std::chrono::seconds pollInterval_{5};
     std::future<Reply> request_;

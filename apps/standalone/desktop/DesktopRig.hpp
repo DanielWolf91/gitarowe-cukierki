@@ -17,6 +17,12 @@ class DesktopRig {
 
 public:
     using MicSettings = CabinetMic<blockSize>::Settings;
+    // Install while the device callback is detached.
+    void setAmp(dsp::IAudioNode* amp, double rate, bool includesCab) noexcept {
+        amp_ = amp;
+        ampRate_ = rate;
+        ampIncludesCab_ = includesCab;
+    }
     static constexpr float defaultDriveDb = 14.0f;
     static constexpr float defaultOutputDb = -18.0f;
 
@@ -112,11 +118,18 @@ public:
             gate_.process(block);
             for (std::size_t i = 0; i < count; ++i)
                 wet_[i] = std::lerp(dry_[i], wet_[i], gateMix_.getNextValue()) * inputLevel_.getNextValue();
-            drive_.process(block);
+            const auto useNam = amp_ != nullptr && ampRate_ == sampleRate_;
+            if (useNam) amp_->process(block);
+            else drive_.process(block);
             std::fill_n(left_.data(), count, 0.0f);
             std::fill_n(right_.data(), count, 0.0f);
-            for (auto& mic : mics_)
-                mic.addTo(std::span(wet_).first(count), left_.data(), right_.data());
+            if (useNam && ampIncludesCab_) {
+                std::copy_n(wet_.data(), count, left_.data());
+                std::copy_n(wet_.data(), count, right_.data());
+            } else {
+                for (auto& mic : mics_)
+                    mic.addTo(std::span(wet_).first(count), left_.data(), right_.data());
+            }
 
             for (std::size_t i = 0; i < count; ++i) {
                 const auto mix = mix_.getNextValue();
@@ -154,6 +167,9 @@ private:
     std::array<float, blockSize> dry_{}, wet_{}, left_{}, right_{};
     dsp::DiHysteresisNoiseGate gate_;
     dsp::OverdriveAdaaNode drive_;
+    dsp::IAudioNode* amp_{nullptr};
+    double ampRate_{};
+    bool ampIncludesCab_{};
     std::array<CabinetMic<blockSize>, 2> mics_{
         CabinetMic<blockSize>{MicSettings{0.30f, 0.08f, 0.0f, 0.0f, true, false}},
         CabinetMic<blockSize>{MicSettings{0.36f, 0.0f, -2.4f, 0.0f, true, false}}

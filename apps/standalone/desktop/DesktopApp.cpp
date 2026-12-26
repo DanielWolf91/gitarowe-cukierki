@@ -437,6 +437,13 @@ private:
             juce::SystemClipboard::copyTextToClipboard(tone3000_.userCode());
         } else if (command == "toneSearch" && value.isString()) {
             tone3000_.search(value.toString());
+        } else if (command == "toneModels" && value.isInt()) {
+            tone3000_.listModels(static_cast<int>(value));
+        } else if (command == "toneLoad" && value.isInt()) {
+            auto* device = devices_.getCurrentAudioDevice();
+            tone3000_.loadModel(static_cast<int>(value), device ? device->getCurrentSampleRate() : 0.0);
+        } else if (command == "toneUnload") {
+            installNam({}, false);
         } else if (command == "cabMic") {
             const auto index = value.getProperty("index", {});
             const auto enabled = value.getProperty("enabled", {});
@@ -482,11 +489,31 @@ private:
             if (command == "output") callback_.rig.setOutputDb(std::clamp(number, -60.0f, 0.0f));
         }
     }
+
+    void installNam(std::unique_ptr<NamAmp> model, bool includesCab) {
+        devices_.removeAudioCallback(&callback_);
+        const auto rate = model ? model->rate : 0.0;
+        callback_.rig.setAmp(model.get(), rate, includesCab);
+        activeNam_ = std::move(model);
+        tone3000_.setLoaded(activeNam_ != nullptr);
+        devices_.addAudioCallback(&callback_);
+    }
 #endif
 
     void timerCallback() override {
 #if JUCE_WINDOWS
         tone3000_.tick();
+        auto* device = devices_.getCurrentAudioDevice();
+        if (activeNam_ && device && device->getCurrentSampleRate() != activeNam_->rate) {
+            installNam({}, false);
+            tone3000_.deviceChanged();
+        }
+        if (auto model = tone3000_.takeModel()) {
+            if (device != nullptr && device->getCurrentSampleRate() == model->rate)
+                installNam(std::move(model), tone3000_.includesCab());
+            else
+                tone3000_.deviceChanged();
+        }
         if (studio_ != nullptr && studioReady_ && !showingSettings_) {
             if (const auto update = tone3000_.takeUpdate())
                 studio_->emitEventIfBrowserIsVisible("toneState", *update);
@@ -513,6 +540,7 @@ private:
     bool initialised_{false};
 #if JUCE_WINDOWS
     Tone3000Access tone3000_;
+    std::unique_ptr<NamAmp> activeNam_;
     std::unique_ptr<StudioView> studio_;
     bool studioReady_{false};
     bool ampPlaying_{true};
