@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edytor toru — Gitarowe Cukierki</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 15px/1.45 system-ui, sans-serif;
+      --ink: #f0ede8;
+      --muted: #a7a5a2;
+      --line: #383836;
+      --accent: #efb681;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: #101112; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { opacity: .42; cursor: default; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .top {
+      border-bottom: 1px solid #2c2d2e;
+      background: #151617;
+    }
+    .top-inner, main { max-width: 1160px; margin: auto; padding-inline: 28px; }
+    .top-inner {
+      min-height: 65px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px;
+    }
+    .brand { letter-spacing: .16em; font-weight: 750; font-size: .79rem; }
+    .brand strong { color: var(--accent); }
+    .prototype { color: var(--muted); font-size: .8rem; }
+    main { padding-block: 46px; }
+    header {
+      display: flex; align-items: end; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px; margin-bottom: 26px;
+    }
+    .preset { margin: 0 0 5px; color: var(--accent); font-size: .83rem; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.045em; line-height: 1.1; }
+    .hint { margin: 11px 0 0; color: var(--muted); }
+    .toolbar { display: flex; gap: 8px; }
+    .quiet, .move, .power {
+      border: 1px solid var(--line); background: #1d1e20; border-radius: 7px;
+    }
+    .quiet { padding: 8px 13px; }
+    button:not(:disabled):hover { border-color: var(--accent); }
+    .panel {
+      border: 1px solid #323230; border-radius: 14px; padding: 22px;
+      background: radial-gradient(ellipse at 50% 0, #241f1b, transparent 75%), #18191a;
+    }
+    .chain {
+      display: flex; align-items: stretch; gap: 22px; padding: 0; margin: 0;
+      list-style: none;
+    }
+    .chain > li { position: relative; }
+    .chain > li + li::before {
+      content: '→'; position: absolute; width: 22px; left: -22px; top: 50%;
+      transform: translateY(-50%); text-align: center; color: #b57d53;
+    }
+    .endpoint {
+      flex: 0 0 78px; align-self: stretch; min-height: 65px; border: 1px solid #323334;
+      border-radius: 9px; display: grid; place-content: center; text-align: center;
+      background: #161718; color: #ddd9d2; font-size: .8rem;
+    }
+    .endpoint b { font: 600 10px ui-monospace, monospace; color: var(--accent); margin-bottom: 8px; }
+    .block {
+      flex: 1 1 0; min-width: 0; padding: 12px; border: 1px solid #674c38;
+      border-radius: 10px; background: #232120;
+    }
+    .block.off { background: #1c1d1e; border-style: dashed; border-color: #5b5753; }
+    .block.off h2, .block.off .kind { color: var(--muted); }
+    .block.dragged { opacity: .54; }
+    .block.before { box-shadow: -7px 0 0 -4px var(--accent); }
+    .block.after { box-shadow: 7px 0 0 -4px var(--accent); }
+    .block-top { display: flex; justify-content: space-between; gap: 7px; }
+    .grip {
+      background: transparent; border: 1px solid transparent; border-radius: 6px;
+      color: var(--muted); cursor: grab; padding: 4px 8px; font-size: 1.2rem; touch-action: none;
+    }
+    .grip:active { cursor: grabbing; }
+    .power {
+      padding: 4px 8px; font-size: .73rem; white-space: nowrap;
+    }
+    .power[aria-pressed="true"] { color: var(--accent); border-color: #76553c; background: #35281e; }
+    .kind { margin: 15px 0 3px; color: var(--accent); font: 650 .71rem ui-monospace, monospace; letter-spacing: .09em; }
+    h2 { margin: 0; font-size: 1.04rem; overflow-wrap: anywhere; }
+    .move-row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
+    .move { width: 36px; height: 32px; }
+    .readout {
+      border-top: 1px solid #373330; margin: 20px 0 0; padding-top: 16px;
+      display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: .83rem;
+    }
+    .readout output { color: #e9d2bb; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 780px) {
+      .top-inner, main { padding-inline: 16px; }
+      main { padding-block: 26px; }
+      .panel { padding: 16px; }
+      .chain { flex-direction: column; gap: 16px; }
+      .chain > li + li::before { content: '↓'; top: -16px; left: 50%; transform: translateX(-50%); height: 16px; line-height: 16px; }
+      .endpoint { flex-basis: auto; min-height: 40px; display: flex; gap: 8px; align-items: center; }
+      .endpoint b { margin: 0; }
+      .block.before { box-shadow: 0 -7px 0 -4px var(--accent); }
+      .block.after { box-shadow: 0 7px 0 -4px var(--accent); }
+      .move-row { margin-top: 10px; }
+      .move { width: 44px; height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="top-inner">
+      <div class="brand">GITAROWE <strong>CUKIERKI</strong></div>
+      <span class="prototype">Makieta interakcji · bez audio</span>
+    </div>
+  </div>
+  <main>
+    <header>
+      <div>
+        <p class="preset">Preset · Studio Crunch</p>
+        <h1>Tor sygnałowy</h1>
+        <p class="hint">Przeciągnij blok za uchwyt lub użyj strzałek. Przełącznik na bloku omija tylko ten blok.</p>
+      </div>
+      <div class="toolbar">
+        <button class="quiet" id="undo" type="button" disabled>Cofnij</button>
+        <button class="quiet" id="reset" type="button" disabled>Przywróć układ</button>
+      </div>
+    </header>
+    <section class="panel" aria-label="Edytor toru">
+      <ol class="chain" id="chain" aria-label="Kolejność bloków">
+        <li class="endpoint"><b>DI</b>Wejście</li>
+        <li class="endpoint" id="output"><b>OUT</b>Wyjście</li>
+      </ol>
+      <p class="readout"><strong>Sygnał przechodzi przez</strong> <output id="route"></output></p>
+      <p id="announcement" class="sr-only" aria-live="polite"></p>
+    </section>
+  </main>
+  <template id="block-template">
+    <li class="block">
+      <div class="block-top">
+        <button class="grip" type="button" title="Uchwyt do przeciągania">⠿</button>
+        <button class="power" type="button" aria-pressed="true"></button>
+      </div>
+      <p class="kind"></p>
+      <h2></h2>
+      <div class="move-row">
+        <button class="move earlier" type="button">←</button>
+        <button class="move later" type="button">→</button>
+      </div>
+    </li>
+  </template>
+  <script>
+    const definitions = {
+      gate: { name: 'Bramka szumów', type: 'GATE' },
+      amp: { name: 'Studio Crunch', type: 'WZMACNIACZ' },
+      cab: { name: 'Kolumna 2×12', type: 'DUAL IR' }
+    };
+    const byId = id => document.getElementById(id);
+    const mobile = matchMedia('(max-width: 780px)');
+    const defaults = () => Object.keys(definitions).map(id => ({ id, on: true }));
+    let blocks = defaults();
+    const history = [];
+    const cards = new Map();
+    let drag;
+
+    function render() {
+      for (const [index, block] of blocks.entries()) {
+        const card = cards.get(block.id);
+        const power = card.querySelector('.power');
+        card.classList.toggle('off', !block.on);
+        power.textContent = block.on ? 'Włączony' : 'Ominięty';
+        power.setAttribute('aria-pressed', String(block.on));
+        const earlier = card.querySelector('.earlier');
+        const later = card.querySelector('.later');
+        earlier.disabled = index === 0;
+        later.disabled = index === blocks.length - 1;
+        earlier.textContent = mobile.matches ? '↑' : '←';
+        later.textContent = mobile.matches ? '↓' : '→';
+        if (byId('chain').children[index + 1] !== card)
+          byId('chain').insertBefore(card, byId('chain').children[index + 1]);
+      }
+      byId('route').textContent = ['Wejście', ...blocks.filter(block => block.on)
+        .map(block => definitions[block.id].name), 'Wyjście'].join(' → ');
+      byId('undo').disabled = history.length === 0;
+      byId('reset').disabled = JSON.stringify(blocks) === JSON.stringify(defaults());
+    }
+
+    function change(next, message, focus) {
+      if (JSON.stringify(next) === JSON.stringify(blocks)) return;
+      history.push(blocks);
+      blocks = next;
+      render();
+      if (focus?.isConnected && !focus.disabled) focus.focus();
+      else if (focus) focus.closest('.block')?.querySelector('.power').focus();
+      byId('announcement').textContent = message;
+    }
+
+    function move(id, to, focus) {
+      const from = blocks.findIndex(block => block.id === id);
+      if (to < 0 || to >= blocks.length || from === to) return;
+      const next = [...blocks];
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      change(next, definitions[id].name + ' na pozycji ' + (to + 1) + '.', focus);
+    }
+
+    function clearDropMark() {
+      document.querySelectorAll('.block.before, .block.after')
+        .forEach(card => card.classList.remove('before', 'after'));
+    }
+
+    for (const [id, info] of Object.entries(definitions)) {
+      const card = byId('block-template').content.firstElementChild.cloneNode(true);
+      card.dataset.block = id;
+      card.querySelector('h2').textContent = info.name;
+      card.querySelector('.kind').textContent = info.type;
+      const power = card.querySelector('.power');
+      power.setAttribute('aria-label', info.name);
+      power.addEventListener('click', () => {
+        const next = blocks.map(block => block.id === id ? { id, on: !block.on } : block);
+        const on = next.find(block => block.id === id).on;
+        change(next, (on ? 'Włączono blok „' : 'Ominięto blok „') + info.name + '”.', power);
+      });
+      for (const [selector, offset, label] of [['.earlier', -1, 'wcześniej'], ['.later', 1, 'później']]) {
+        const button = card.querySelector(selector);
+        button.setAttribute('aria-label', 'Przesuń ' + info.name + ' ' + label);
+        button.title = button.getAttribute('aria-label');
+        button.addEventListener('click', () => move(id, blocks.findIndex(block => block.id === id) + offset, button));
+      }
+      const grip = card.querySelector('.grip');
+      grip.setAttribute('aria-label', 'Przeciągnij ' + info.name + ' lub użyj klawiszy strzałek');
+      grip.addEventListener('keydown', event => {
+        const delta = ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1
+          : ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : 0;
+        if (!delta) return;
+        event.preventDefault();
+        move(id, blocks.findIndex(block => block.id === id) + delta, grip);
+      });
+      grip.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        grip.setPointerCapture(event.pointerId);
+        drag = { id, pointer: event.pointerId, to: -1 };
+        card.classList.add('dragged');
+      });
+      grip.addEventListener('pointermove', event => {
+        if (drag?.pointer !== event.pointerId) return;
+        clearDropMark();
+        drag.to = -1;
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-block]');
+        if (!target || target === card) return;
+        const box = target.getBoundingClientRect();
+        const after = mobile.matches ? event.clientY > box.top + box.height / 2
+          : event.clientX > box.left + box.width / 2;
+        const from = blocks.findIndex(block => block.id === id);
+        const targetIndex = blocks.findIndex(block => block.id === target.dataset.block);
+        drag.to = targetIndex + Number(after) - Number(from < targetIndex);
+        target.classList.add(after ? 'after' : 'before');
+      });
+      function finish(event, commit) {
+        if (drag?.pointer !== event.pointerId) return;
+        const { to } = drag;
+        drag = undefined;
+        clearDropMark();
+        card.classList.remove('dragged');
+        if (commit && to >= 0) move(id, to, grip);
+      }
+      grip.addEventListener('pointerup', event => finish(event, true));
+      grip.addEventListener('pointercancel', event => finish(event, false));
+      grip.addEventListener('lostpointercapture', event => finish(event, false));
+      cards.set(id, card);
+      byId('chain').insertBefore(card, byId('output'));
+    }
+    byId('undo').addEventListener('click', () => {
+      if (history.length) {
+        blocks = history.pop();
+        render();
+        byId('announcement').textContent = 'Cofnięto zmianę.';
+      }
+    });
+    byId('reset').addEventListener('click', () => change(defaults(), 'Przywrócono układ wyjściowy.'));
+    mobile.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>
