@@ -30,6 +30,7 @@
     .brand { letter-spacing: .16em; font-weight: 750; font-size: .79rem; }
     .brand strong { color: var(--accent); }
     .prototype { color: var(--muted); font-size: .8rem; }
+    .tab { color: var(--accent); border-bottom: 2px solid currentColor; padding-block: 20px; font-size: .85rem; }
     main { padding-block: 46px; }
     header {
       display: flex; align-items: end; justify-content: space-between;
@@ -38,7 +39,9 @@
     .preset { margin: 0 0 5px; color: var(--accent); font-size: .83rem; }
     h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.045em; line-height: 1.1; }
     .hint { margin: 11px 0 0; color: var(--muted); }
-    .toolbar { display: flex; gap: 8px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toolbar[hidden] { display: none; }
+    #effect-picker { margin-bottom: 14px; }
     .quiet, .move, .power {
       border: 1px solid var(--line); background: #1d1e20; border-radius: 7px;
     }
@@ -49,7 +52,8 @@
       background: radial-gradient(ellipse at 50% 0, #241f1b, transparent 75%), #18191a;
     }
     .chain {
-      display: flex; align-items: stretch; gap: 22px; padding: 0; margin: 0;
+      display: flex; align-items: stretch; gap: 22px; padding: 4px; margin: 0;
+      overflow-x: auto;
       list-style: none;
     }
     .chain > li { position: relative; }
@@ -64,7 +68,7 @@
     }
     .endpoint b { font: 600 10px ui-monospace, monospace; color: var(--accent); margin-bottom: 8px; }
     .block {
-      flex: 1 1 0; min-width: 0; padding: 12px; border: 1px solid #674c38;
+      flex: 1 1 0; min-width: 145px; padding: 12px; border: 1px solid #674c38;
       border-radius: 10px; background: #232120;
     }
     .block.off { background: #1c1d1e; border-style: dashed; border-color: #5b5753; }
@@ -86,14 +90,22 @@
     h2 { margin: 0; font-size: 1.04rem; overflow-wrap: anywhere; }
     .move-row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
     .move { width: 36px; height: 32px; }
+    .block-name { padding: 0; border: 0; background: transparent; text-align: left; font-weight: inherit; }
+    .block-name:not(:disabled):hover { color: var(--accent); }
+    .effect-panel { margin-top: 16px; }
+    .effect-panel h2 { margin-bottom: 10px; }
+    .effect-panel label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 8px; }
+    select { font: inherit; color: inherit; background: #1d1e20; border: 1px solid var(--line); padding: 7px; border-radius: 7px; }
     .readout {
       border-top: 1px solid #373330; margin: 20px 0 0; padding-top: 16px;
       display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: .83rem;
     }
     .readout output { color: #e9d2bb; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    @media (max-width: 780px) {
+    @media (max-width: 950px) {
       .top-inner, main { padding-inline: 16px; }
+      .top-inner { gap: 6px 12px; flex-wrap: wrap; }
+      .tab { display: inline-block; padding-block: 12px; }
       main { padding-block: 26px; }
       .panel { padding: 16px; }
       .chain { flex-direction: column; gap: 16px; }
@@ -111,6 +123,7 @@
   <div class="top">
     <div class="top-inner">
       <div class="brand">GITAROWE <strong>CUKIERKI</strong></div>
+      <nav aria-label="Zakładki"><span class="tab" aria-current="page">Tor sygnałowy</span></nav>
       <span class="prototype">Makieta interakcji · bez audio</span>
     </div>
   </div>
@@ -122,10 +135,15 @@
         <p class="hint">Przeciągnij blok za uchwyt lub użyj strzałek. Przełącznik na bloku omija tylko ten blok.</p>
       </div>
       <div class="toolbar">
+        <button class="quiet" id="show-effects" type="button" aria-expanded="false" aria-controls="effect-picker">Dodaj efekt</button>
         <button class="quiet" id="undo" type="button" disabled>Cofnij</button>
         <button class="quiet" id="reset" type="button" disabled>Przywróć układ</button>
       </div>
     </header>
+    <form class="toolbar" id="effect-picker" hidden>
+      <select id="effect-type" aria-label="Typ efektu"></select>
+      <button class="quiet" type="submit">Dodaj do toru</button>
+    </form>
     <section class="panel" aria-label="Edytor toru">
       <ol class="chain" id="chain" aria-label="Kolejność bloków">
         <li class="endpoint"><b>DI</b>Wejście</li>
@@ -133,6 +151,14 @@
       </ol>
       <p class="readout"><strong>Sygnał przechodzi przez</strong> <output id="route"></output></p>
       <p id="announcement" class="sr-only" aria-live="polite"></p>
+    </section>
+    <section class="panel effect-panel" id="effect-settings" hidden aria-labelledby="effect-title">
+      <h2 id="effect-title"></h2>
+      <label><span id="effect-param"></span> <input id="effect-value" type="range"> <output id="effect-reading"></output></label>
+      <div class="toolbar">
+        <button class="quiet" id="close-effect" type="button">Zamknij ustawienia</button>
+        <button class="quiet" id="remove-effect" type="button">Usuń z toru</button>
+      </div>
     </section>
   </main>
   <template id="block-template">
@@ -153,17 +179,26 @@
     const definitions = {
       gate: { name: 'Bramka szumów', type: 'GATE' },
       amp: { name: 'Studio Crunch', type: 'WZMACNIACZ' },
-      cab: { name: 'Kolumna 2×12', type: 'DUAL IR' }
+      cab: { name: 'Kolumna 2×12', type: 'DUAL IR' },
+      drive: { name: 'Overdrive', type: 'EFEKT', param: 'Drive', max: 30, value: 14, unit: 'dB' },
+      delay: { name: 'Delay', type: 'EFEKT', param: 'Czas', max: 1000, value: 350, unit: 'ms' },
+      reverb: { name: 'Reverb', type: 'EFEKT', param: 'Mix', max: 100, value: 25, unit: '%' }
     };
     const byId = id => document.getElementById(id);
-    const mobile = matchMedia('(max-width: 780px)');
-    const defaults = () => Object.keys(definitions).map(id => ({ id, on: true }));
+    const mobile = matchMedia('(max-width: 950px)');
+    const defaults = () => [
+      ...['gate', 'amp', 'cab'].map(id => ({ id, on: true })),
+      { id: 'delay', on: false, value: definitions.delay.value }
+    ];
     let blocks = defaults();
     const history = [];
     const cards = new Map();
     let drag;
+    let inspected;
 
     function render() {
+      for (const [id, card] of cards)
+        if (!blocks.some(block => block.id === id)) card.remove();
       for (const [index, block] of blocks.entries()) {
         const card = cards.get(block.id);
         const power = card.querySelector('.power');
@@ -183,6 +218,24 @@
         .map(block => definitions[block.id].name), 'Wyjście'].join(' → ');
       byId('undo').disabled = history.length === 0;
       byId('reset').disabled = JSON.stringify(blocks) === JSON.stringify(defaults());
+      const effectOptions = Object.entries(definitions)
+        .filter(([id, effect]) => effect.param && !blocks.some(block => block.id === id))
+        .map(([id, effect]) => new Option(effect.name, id));
+      byId('effect-type').replaceChildren(...effectOptions);
+      byId('effect-picker').querySelector('button').disabled = effectOptions.length === 0;
+      renderEffect();
+    }
+
+    function renderEffect() {
+      const block = blocks.find(block => block.id === inspected);
+      byId('effect-settings').hidden = !block;
+      if (!block) return;
+      const effect = definitions[block.id];
+      byId('effect-title').textContent = effect.name;
+      byId('effect-param').textContent = effect.param;
+      byId('effect-value').max = effect.max;
+      byId('effect-value').value = block.value;
+      byId('effect-reading').textContent = block.value + ' ' + effect.unit;
     }
 
     function change(next, message, focus) {
@@ -211,12 +264,27 @@
     for (const [id, info] of Object.entries(definitions)) {
       const card = byId('block-template').content.firstElementChild.cloneNode(true);
       card.dataset.block = id;
-      card.querySelector('h2').textContent = info.name;
+      const heading = card.querySelector('h2');
+      if (info.param) {
+        const edit = document.createElement('button');
+        edit.className = 'block-name';
+        edit.type = 'button';
+        edit.textContent = info.name + ' ↗';
+        edit.setAttribute('aria-label', 'Ustawienia efektu ' + info.name);
+        edit.onclick = () => {
+          inspected = id;
+          renderEffect();
+          byId('effect-value').focus();
+        };
+        heading.append(edit);
+      } else {
+        heading.textContent = info.name;
+      }
       card.querySelector('.kind').textContent = info.type;
       const power = card.querySelector('.power');
       power.setAttribute('aria-label', info.name);
       power.addEventListener('click', () => {
-        const next = blocks.map(block => block.id === id ? { id, on: !block.on } : block);
+        const next = blocks.map(block => block.id === id ? { ...block, on: !block.on } : block);
         const on = next.find(block => block.id === id).on;
         change(next, (on ? 'Włączono blok „' : 'Ominięto blok „') + info.name + '”.', power);
       });
@@ -267,7 +335,6 @@
       grip.addEventListener('pointercancel', event => finish(event, false));
       grip.addEventListener('lostpointercapture', event => finish(event, false));
       cards.set(id, card);
-      byId('chain').insertBefore(card, byId('output'));
     }
     byId('undo').addEventListener('click', () => {
       if (history.length) {
@@ -277,6 +344,38 @@
       }
     });
     byId('reset').addEventListener('click', () => change(defaults(), 'Przywrócono układ wyjściowy.'));
+    byId('show-effects').onclick = () => {
+      const picker = byId('effect-picker');
+      picker.hidden = !picker.hidden;
+      byId('show-effects').setAttribute('aria-expanded', String(!picker.hidden));
+      if (!picker.hidden) byId('effect-type').focus();
+    };
+    byId('effect-picker').onsubmit = event => {
+      event.preventDefault();
+      const id = byId('effect-type').value;
+      if (!id || blocks.some(block => block.id === id)) return;
+      change([...blocks, { id, on: true, value: definitions[id].value }], 'Dodano efekt ' + definitions[id].name + '.');
+      byId('show-effects').click();
+      cards.get(id).querySelector('.power').focus();
+    };
+    byId('close-effect').onclick = () => {
+      cards.get(inspected)?.querySelector('.block-name').focus();
+      inspected = undefined;
+      renderEffect();
+    };
+    byId('remove-effect').onclick = () => {
+      const removed = inspected;
+      inspected = undefined;
+      change(blocks.filter(block => block.id !== removed), 'Usunięto efekt.');
+      byId('show-effects').focus();
+    };
+    byId('effect-value').oninput = event => {
+      byId('effect-reading').textContent = event.currentTarget.value + ' ' + definitions[inspected].unit;
+    };
+    byId('effect-value').onchange = event => {
+      const value = Number(event.currentTarget.value);
+      change(blocks.map(block => block.id === inspected ? { ...block, value } : block), 'Zmieniono ustawienia efektu.');
+    };
     mobile.addEventListener('change', render);
     render();
   </script>

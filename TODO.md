@@ -10,7 +10,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [x] P0-003 Przygotować dwuslotowy mechanizm bezszwowego przełączania scen (*Gapless Scene Crossfade*) bez alokacji w wątku audio. *(Done — test ciągłości 440 Hz bez kliknięć zaliczony)*
 - [ ] P0-004 Podpiąć warstwę Audio I/O Windows (JUCE 8: WASAPI, ewentualnie ASIO) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip. *(W toku — aplikacja JUCE z wyborem urządzenia i bufora, presetem Studio Crunch, miernikami oraz danymi o latencji ze sterownika. Pozostały pomiar pętli i weryfikacja na Windows.)*
 - [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — działają ustawienia urządzeń, podstawowy tor, Dual IR, pasek toru i lokalne presety z NAM. Pozostały import własnych IR, efekty, tuner, metronom, MIDI i AI Capture.)*
-- [ ] P0-006 Edytować kolejność bloków toru i omijać każdy blok osobno. [Makieta do akceptacji](docs/signal-chain-editor-mockup.html) obejmuje przeciąganie, skróty klawiaturowe, przełączniki i cofanie zmian. Po akceptacji połączyć edytor z silnikiem Windows i zapisem presetów.
+- [ ] P0-006 Udostępnić główną zakładkę Tor sygnałowy. [Makieta do akceptacji](docs/signal-chain-editor-mockup.html) obejmuje zmianę kolejności, przełączanie bloków osobno, dodawanie efektów, otwieranie ich ustawień i cofanie zmian. Po akceptacji połączyć edytor z silnikiem Windows i zapisem presetów.
 
 ## P1 — Efekty Gitarowe i Basowe Klasy Studio (`guitar-bass-dsp-fx`)
 - [x] P1-001 Wdrożyć adaptacyjną bramkę szumów z histerezą sterowaną bezpośrednio z surowego sygnału DI (sidechain przed przesterami). *(Done — `DiHysteresisNoiseGate` + testy jednostkowe)*
