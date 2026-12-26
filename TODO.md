@@ -11,7 +11,7 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [ ] P0-004 Podpiąć warstwę Audio I/O Windows (JUCE 8: WASAPI, ewentualnie ASIO) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip. *(W toku — aplikacja JUCE z wyborem urządzenia i bufora, presetem Studio Crunch, miernikami oraz danymi o latencji ze sterownika. Pozostały pomiar pętli i weryfikacja na Windows.)*
 - [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — działają ustawienia urządzeń, podstawowy tor, Dual IR, pasek toru, lokalne presety z NAM, tuner i metronom. Pozostały import własnych IR, dodatkowe efekty, MIDI i AI Capture.)*
 - [x] P0-006 Udostępnić główną zakładkę Tor sygnałowy. [Zaakceptowany edytor](docs/signal-chain-editor-mockup.html) działa w Windows z kolejnością, omijaniem bloków, efektami Overdrive, Delay i Reverb oraz zapisem w presetach. Kompilację Windows x64 i działanie toru sprawdzono automatycznie. Odsłuch przez fizyczny interfejs pozostaje do sprawdzenia.
-- [x] P0-007 Podłączyć tuner do surowego wejścia i metronom do wyjścia audio z tempem TAP. *(Testy wykrywania nut, odstępów kliku i panelu oraz kompilacja Windows x64 przeszły. Zmiany czekają na kolejną paczkę.)*
+- [x] P0-007 Podłączyć tuner do surowego wejścia i metronom do wyjścia audio z tempem TAP. *(Bieżący EXE zawiera dokładniejsze wykrywanie cichych nut i niskich częstotliwości. Testy syntetyczne tunera i kliku przeszły.)*
 - [x] P0-008 Rozbudować bramkę DI o regulację reakcji, tłumienia i histerezy oraz miernik redukcji. *(Testy DSP i panelu wraz z odczytem starszych presetów przeszły. Kompilacja aplikacji i paczka czekają na zgodę użytkownika.)*
 - [x] P0-009 Dodać Delay Digital, Tape i Ping-Pong oraz Reverb Room, Plate i Hall. *(Sprawdzono reakcję na impuls, panoramę echa, panel i zgodność presetów. Kompilacja aplikacji i paczka czekają na zgodę użytkownika.)*
 
@@ -38,8 +38,8 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [ ] P3-005 Wdrożyć parametryczne modele warunkowe (Conditioned Multi-Knob Capture dla kostek overdrive z płynną gałką Gain/Tone).
 
 ## P4 — Integracja z Portalem TONE3000 i Tone2Vec (`neural-capture-tone3000`)
-- [ ] P4-001 Podpiąć logowanie i katalog TONE3000. *(W toku — aplikacja Windows używa Device Flow z Publishable Key, otwiera aktywację w przeglądarce i wyszukuje brzmienia NAM A2. Sesja działa w pamięci. Pozostały weryfikacja z rzeczywistym kontem, wznowienie sesji i osobny przepływ z PKCE.)*
-- [ ] P4-002 Wdrożyć wybór i ładowanie modeli TONE3000. *(W toku — Windows pobiera model NAM A2 do toru, zapisuje go lokalnie z presetem i przywraca bez logowania. Pozostał test pobierania na koncie TONE3000 oraz przepływy `prompt=select_tone` i `prompt=load_tone`.)*
+- [ ] P4-001 Podpiąć logowanie i katalog TONE3000. *(Bieżący EXE otwiera aktywację w przeglądarce i zapisuje sesję w Menedżerze poświadczeń Windows. Pozostała weryfikacja logowania i wznowienia sesji na rzeczywistym koncie oraz osobny przepływ z PKCE.)*
+- [ ] P4-002 Wdrożyć wybór i ładowanie modeli TONE3000. *(Bieżący EXE zapisuje modele NAM A2 w bibliotece i pozwala dodać je do toru offline. Pozostał test pobierania na koncie TONE3000 oraz przepływy `prompt=select_tone` i `prompt=load_tone`.)*
 - [ ] P4-003 Zsynchronizować bibliotekę użytkownika (`/tones/favorited`, `/downloaded`, `/created`, `/trending`, `/latest`) z lokalnym cache offline.
 - [ ] P4-004 Wdrożyć skaner dyskowy rozpoznający lokalne pliki `.nam` i `.wav` po hashu zawartości (`GET /api/v1/models/lookup?content_hash=...`).
 - [ ] P4-005 Wdrożyć **Wyszukiwanie Brzmienia Dźwiękiem (Tone2Vec Search-by-Audio)**: wysyłka 2–30 s próbki WAV do `POST /api/v1/embeddings` i dobór najbliższych brzmień z `POST /api/v1/models/similar`.

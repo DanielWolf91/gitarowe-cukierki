@@ -1,7 +1,7 @@
 GITAROWE CUKIERKI — WERSJA TESTOWA WINDOWS x64
 
-1. Rozpakuj ZIP do wybranego folderu na komputerze z Windows 10 lub 11 (64-bit).
-2. Uruchom "Gitarowe Cukierki.exe".
+1. Pobierz Gitarowe-Cukierki-Windows-x64.exe na komputer z Windows 10 lub 11 (64-bit).
+2. Uruchom pobrany EXE.
 3. Otwórz "Ustawienia audio" i wybierz interfejs, wejście instrumentu oraz wyjście słuchawkowe.
 4. Wróć do presetu i kliknij "Włącz odsłuch". Zacznij od niskiej głośności.
 5. Otwórz widok kolumny, wyłącz Bypass i zagraj. Wyłącz na chwilę MIC B.
@@ -17,14 +17,18 @@ Każdy mikrofon ma własny wbudowany model IR, poziom, panoramę i polaryzację.
 Import plików WAV i Auto-Phase są w przygotowaniu.
 
 TONE3000
-Otwórz panel TONE3000 i podaj Publishable Key (t3k_pub_…) z ustawień konta.
-Kliknij Połącz, skopiuj kod, otwórz TONE3000 i potwierdź dostęp w przeglądarce.
-Po zalogowaniu możesz przeglądać katalog. Sesja jest przechowywana w pamięci
-do zamknięcia aplikacji lub wygaśnięcia dostępu.
-Wybierz brzmienie (Pokaż modele) i kliknij Wczytaj do toru przy wybranym modelu.
+Otwórz panel TONE3000 i przy pierwszej konfiguracji podaj Publishable Key
+(t3k_pub_…) z ustawień konta. Kliknij Zaloguj się w przeglądarce i potwierdź dostęp.
+Zamknij aplikację i uruchom ją ponownie, aby sprawdzić wznowienie sesji.
+Wybierz brzmienie (Pokaż modele) i kliknij Pobierz przy wybranym modelu.
+Odłącz internet, otwórz Pobrane brzmienia i kliknij Dodaj do toru.
 Gdy nazwa modelu pojawi się w sekcji W torze, włącz ponownie odsłuch.
 Jeśli aplikacja zgłosi różnicę częstotliwości, ustaw podaną wartość w ustawieniach
 audio i ponów wczytywanie. Przycisk Przywróć Studio Crunch usuwa model z toru.
+
+TUNER
+Przy wyciszonym odsłuchu kliknij TUNER i zagraj pojedynczą strunę.
+Sprawdź wykrywanie cichej nuty oraz odchyłkę od stroju w centach.
 
 PRESETY I TOR SYGNAŁOWY
 Tor sygnałowy to zakładka startowa. Przeciągnij bloki za uchwyt lub użyj

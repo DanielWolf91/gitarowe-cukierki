@@ -24,7 +24,7 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 Aktualna wersja testowa to [EXE dla Windows x64](downloads/Gitarowe-Cukierki-Windows-x64.exe).
 Uruchom pobrany plik bez instalatora. Główny widok wymaga WebView2 Runtime.
-Plik zbudowano z commita `a7cc689`. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
+Plik zbudowano z commita `171a6b8`. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
 
 Główny ekran Windows ładuje `docs/ui-mockup.html` z zasobów aplikacji przez
 Microsoft Edge WebView2 Runtime. Połączenie internetowe do wyświetlenia makiety
@@ -64,7 +64,7 @@ Bramka wykrywa nutę z surowego wejścia DI, nawet jeśli ustawisz jej blok
 za przesterem. Nowe presety zapisują cały zestaw parametrów, a starsze
 zachowują dotychczasowy próg i stan bloku.
 
-W aktualnym kodzie Windows przycisk **Zaloguj się w przeglądarce** otwiera
+W aktualnym EXE przycisk **Zaloguj się w przeglądarce** otwiera
 oficjalną stronę TONE3000. Przy pierwszej konfiguracji podaj **Publishable Key**
 (`t3k_pub_…`) z ustawień TONE3000. Można go też ustawić zmienną
 `GC_TONE3000_CLIENT_ID`. Zaloguj się na stronie i potwierdź dostęp. Jeżeli
@@ -82,10 +82,9 @@ kolumnę i omijają Dual IR. Przycisk **Przywróć Studio Crunch** usuwa model z
 Częstotliwość urządzenia musi być zgodna z modelem, zwykle 48 kHz. Wyszukiwanie
 nagraniem jest w przygotowaniu.
 
-Zaktualizowany tuner w kodzie Windows odczytuje słabszy sygnał DI i analizuje
+Zaktualizowany tuner odczytuje słabszy sygnał DI i analizuje
 dłuższe, nakładające się okna, aby dokładniej rozpoznawać niskie nuty oraz
-struny z silnymi harmonicznymi. Te zmiany i nowa integracja TONE3000 oczekują
-na kolejną kompilację Windows.
+struny z silnymi harmonicznymi.
 
 **Tor sygnałowy** to główna zakładka. Przeciągnij blok za uchwyt lub użyj
 strzałek. Przełącznik każdego bloku omija go w dźwięku, zachowując pozycję
