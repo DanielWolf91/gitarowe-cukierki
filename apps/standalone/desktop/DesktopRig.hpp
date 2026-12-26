@@ -21,6 +21,19 @@ public:
     TunerInput tuner;
     Metronome metronome;
     using MicSettings = CabinetMic<blockSize>::Settings;
+    struct GateResponse {
+        unsigned attackTenths{8}, holdMs{30}, releaseMs{70}, rangeDb{90}, hysteresisDb{8};
+        std::uint64_t pack() const noexcept {
+            return std::uint64_t{attackTenths} | (std::uint64_t{holdMs} << 8)
+                | (std::uint64_t{releaseMs} << 17) | (std::uint64_t{rangeDb} << 26)
+                | (std::uint64_t{hysteresisDb} << 33);
+        }
+        static GateResponse unpack(std::uint64_t bits) noexcept {
+            return {static_cast<unsigned>(bits & 255), static_cast<unsigned>((bits >> 8) & 511),
+                    static_cast<unsigned>((bits >> 17) & 511), static_cast<unsigned>((bits >> 26) & 127),
+                    static_cast<unsigned>((bits >> 33) & 31)};
+        }
+    };
     void setChain(const StudioChain& chain) noexcept { requestedChain_.store(chain.pack(), std::memory_order_relaxed); }
     // Install while the device callback is detached.
     void setAmp(dsp::IAudioNode* amp, double rate, bool includesCab) noexcept {
@@ -35,6 +48,8 @@ public:
     void setInputDb(float value) noexcept { inputDb_.store(value, std::memory_order_relaxed); }
     void setGateDb(float value) noexcept { gateDb_.store(value, std::memory_order_relaxed); }
     void setGateEnabled(bool value) noexcept { gateEnabled_.store(value, std::memory_order_relaxed); }
+    void setGateResponse(GateResponse value) noexcept { gateResponse_.store(value.pack(), std::memory_order_relaxed); }
+    float gateGain() const noexcept { return gateGain_.load(std::memory_order_relaxed); }
     void setOutputDb(float value) noexcept { outputDb_.store(value, std::memory_order_relaxed); }
     void setBypass(bool value) noexcept { bypass_.store(value, std::memory_order_relaxed); }
     void setMic(std::size_t mic, MicSettings settings) noexcept {
@@ -51,8 +66,7 @@ public:
         sampleRate_ = sampleRate;
         tuner.prepare(sampleRate);
         metronome.prepare(sampleRate);
-        appliedGateDb_ = gateDb_.load(std::memory_order_relaxed);
-        gate_.setThresholds(appliedGateDb_, 8.0f);
+        updateGate(true);
         gate_.prepare(sampleRate, blockSize);
         drive_.setParameters(driveDb_.load(std::memory_order_relaxed), 120.0f, 5300.0f, 0.05f);
         drive_.prepare(sampleRate, blockSize);
@@ -80,6 +94,7 @@ public:
     void stop() noexcept {
         setMonitoring(false);
         metronome.setEnabled(false);
+        gateGain_.store(1.0f, std::memory_order_relaxed);
         publishPeaks(0.0f, 0.0f);
     }
 
@@ -88,6 +103,7 @@ public:
         tuner.capture(input, sampleCount);
         metronome.beginBlock();
         if (input == nullptr) {
+            gateGain_.store(1.0f, std::memory_order_relaxed);
             float peak = 0.0f;
             for (std::size_t i = 0; i < sampleCount; ++i) {
                 const auto click = metronome.sample();
@@ -104,11 +120,7 @@ public:
 
         const dsp::ScopedDenormalGuard noDenormals;
         drive_.setDriveDb(driveDb_.load(std::memory_order_relaxed));
-        const auto gateDb = gateDb_.load(std::memory_order_relaxed);
-        if (gateDb != appliedGateDb_) {
-            gate_.setThresholds(gateDb);
-            appliedGateDb_ = gateDb;
-        }
+        updateGate(false);
         gateMix_.setTarget(gateEnabled_.load(std::memory_order_relaxed) ? 1.0f : 0.0f);
         inputLevel_.setTarget(dsp::dbToLinear(inputDb_.load(std::memory_order_relaxed)));
         level_.setTarget(dsp::dbToLinear(outputDb_.load(std::memory_order_relaxed)));
@@ -168,6 +180,19 @@ public:
     }
 
 private:
+    void updateGate(bool force) noexcept {
+        const auto threshold = gateDb_.load(std::memory_order_relaxed);
+        const auto packed = gateResponse_.load(std::memory_order_relaxed);
+        const auto response = GateResponse::unpack(packed);
+        if (force || packed != appliedGateResponse_)
+            gate_.setTiming({static_cast<float>(response.attackTenths) * 0.1f, response.holdMs,
+                             response.releaseMs, response.rangeDb});
+        if (force || threshold != appliedGateDb_ || packed != appliedGateResponse_)
+            gate_.setThresholds(threshold, static_cast<float>(response.hysteresisDb));
+        appliedGateResponse_ = packed;
+        appliedGateDb_ = threshold;
+    }
+
     void processChain(const StudioChain& chain, std::size_t count) noexcept {
         std::array<float*, 2> stereo{left_.data(), right_.data()};
         const dsp::AudioBlockView block{stereo.data(), 2, count, dry_.data()};
@@ -177,6 +202,7 @@ private:
                         [](auto slot) { return slot.enabled && slot.block == StudioBlock::amp; });
         pedal_.setDriveDb(static_cast<float>(chain.driveDb));
         timeEffects_.setTargets(chain);
+        float effectiveGateGain = 1.0f;
         for (unsigned index = 0; index < chain.size; ++index) {
             const auto slot = chain.slots[index];
             if (!slot.enabled) continue;
@@ -190,6 +216,7 @@ private:
                     left_[i] = std::lerp(wet_[i], left_[i], mix);
                     right_[i] = std::lerp(scratchRight_[i], right_[i], mix);
                 }
+                effectiveGateGain = std::lerp(1.0f, gate_.gain(), gateMix_.getCurrent());
                 break;
             case StudioBlock::amp:
                 if (!useNam) { drive_.process(block); break; }
@@ -218,6 +245,7 @@ private:
             case StudioBlock::reverb: timeEffects_.processReverb(left_.data(), right_.data(), count); break;
             }
         }
+        gateGain_.store(effectiveGateGain, std::memory_order_relaxed);
     }
 
     void publishPeaks(float input, float output) noexcept {
@@ -245,6 +273,9 @@ private:
     };
     dsp::ParameterSmoother mix_, level_, monitor_, inputLevel_, gateMix_;
     float appliedGateDb_{-55.0f};
+    std::uint64_t appliedGateResponse_{};
+    std::atomic<std::uint64_t> gateResponse_{GateResponse{}.pack()};
+    std::atomic<float> gateGain_{1.0f};
     std::atomic<float> inputDb_{0.0f}, gateDb_{-55.0f};
     std::atomic<bool> gateEnabled_{true};
     std::atomic<float> driveDb_{defaultDriveDb}, outputDb_{defaultOutputDb};

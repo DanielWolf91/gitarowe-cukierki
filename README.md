@@ -58,6 +58,12 @@ odchyłkę w centach względem A4 = 440 Hz. Zagraj pojedynczą strunę.
 wyciszonej gitarze. **TAP** ustawia tempo, które jest początkowo równe 120 BPM.
 Te funkcje trafią do kolejnego ZIP-a.
 
+Kliknij **Bramka szumów** w torze, aby zmienić próg, atak, podtrzymanie,
+zamykanie, tłumienie i histerezę. Miernik pokazuje aktualną redukcję.
+Bramka wykrywa nutę z surowego wejścia DI, nawet jeśli ustawisz jej blok
+za przesterem. Nowe presety zapisują cały zestaw parametrów, a starsze
+zachowują dotychczasowy próg i stan bloku.
+
 W panelu **TONE3000** podaj **Publishable Key** (`t3k_pub_…`) z ustawień konta.
 Kliknij **Połącz**, skopiuj wyświetlony kod i użyj **Otwórz TONE3000**, aby
 potwierdzić dostęp w przeglądarce. Po zalogowaniu aplikacja wyświetli popularne

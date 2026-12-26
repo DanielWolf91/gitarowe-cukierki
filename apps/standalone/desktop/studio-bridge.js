@@ -49,8 +49,9 @@
   });
   let activeModel = '';
   let modelHasCab = false;
+  const gateDefaults = { threshold: -55, attack: 0.8, hold: 30, release: 70, range: 90, hysteresis: 8 };
   const defaultChain = () => [
-    { id: 'gate', on: true }, { id: 'amp', on: true }, { id: 'cab', on: true },
+    { id: 'gate', on: true, settings: { ...gateDefaults } }, { id: 'amp', on: true }, { id: 'cab', on: true },
     { id: 'delay', on: false, value: 350 }
   ];
   let chainBlocks = defaultChain();
@@ -75,7 +76,8 @@
     }, location.origin);
   }
   function applyChain(blocks, resetHistory = false) {
-    chainBlocks = blocks;
+    chainBlocks = blocks.map(block => block.id === 'gate'
+      ? { ...block, settings: { ...gateDefaults, ...block.settings } } : block);
     const gate = chainBlocks.find(block => block.id === 'gate');
     gateOn = Boolean(gate?.on);
     byId('gatePill').classList.toggle('justify-end', gateOn);
@@ -83,6 +85,13 @@
     byId('gatePill').classList.toggle('bg-white/20', gateOn);
     byId('gatePill').classList.toggle('bg-white/10', !gateOn);
     send('chain', chainBlocks);
+    if (gate) {
+      send('gateResponse', gate.settings);
+      send('gate', gate.settings.threshold);
+      const knob = document.querySelector('[data-global="gate"]');
+      const norm = (gate.settings.threshold + 90) / 70;
+      if (Math.abs(Number(knob.dataset.norm) - norm) > 0.00006) applyNdspKnob(knob, norm);
+    }
     showEditor(resetHistory);
   }
   window.addEventListener('message', event => {
@@ -125,6 +134,10 @@
     audioStatus.textContent = state.status;
     byId('inMeter').style.height = meterHeight(state.inputPeak);
     byId('outMeter').style.height = meterHeight(state.outputPeak);
+    const gateIsOn = chainBlocks.find(block => block.id === 'gate')?.on
+      && bypass.getAttribute('aria-pressed') !== 'true';
+    frame.contentWindow?.postMessage({ type: 'gate-meter',
+      gain: state.gateGain, enabled: gateIsOn }, location.origin);
     if (!byId('tunerModal').classList.contains('hidden')) renderTuner(state);
     const metronome = byId('metroBtn');
     metronome.setAttribute('aria-pressed', String(Boolean(state.metroOn)));
@@ -172,7 +185,18 @@
   for (const [key, minimum, maximum, initial] of [['input', -12, 12, 0], ['gate', -90, -20, -55]]) {
     const knob = document.querySelector('[data-global="' + key + '"]');
     applyNdspKnob(knob, (initial - minimum) / (maximum - minimum));
-    new MutationObserver(() => send(key, minimum + Number(knob.dataset.norm) * (maximum - minimum)))
+    new MutationObserver(() => {
+      const value = minimum + Number(knob.dataset.norm) * (maximum - minimum);
+      if (key !== 'gate') {
+        send(key, value);
+        return;
+      }
+      const threshold = Math.round(value * 10) / 10;
+      const gate = chainBlocks.find(block => block.id === 'gate');
+      if (gate && gate.settings.threshold !== threshold)
+        applyChain(chainBlocks.map(block => block.id === 'gate'
+          ? { ...block, settings: { ...block.settings, threshold } } : block));
+    })
       .observe(knob, {attributes: true, attributeFilter: ['data-norm']});
   }
   byId('gateToggle').addEventListener('click', () => {
@@ -423,9 +447,12 @@
   function restoreControls(state) {
     for (const key of ['input', 'gate', 'output'])
       if (Number.isFinite(state[key])) applyNdspKnob(globalKnob(key), state[key]);
-    const savedChain = Array.isArray(state.chain) ? state.chain
-      : defaultChain().map(block => block.id === 'gate' && typeof state.gateOn === 'boolean'
-        ? { ...block, on: state.gateOn } : block);
+    const savedChain = (Array.isArray(state.chain) ? state.chain : defaultChain()).map(block => {
+      if (block.id !== 'gate' || block.settings && Array.isArray(state.chain)) return block;
+      const threshold = Number.isFinite(state.gate) ? Math.round((-90 + 70 * state.gate) * 10) / 10 : gateDefaults.threshold;
+      return { ...block, on: Array.isArray(state.chain) || typeof state.gateOn !== 'boolean' ? block.on : state.gateOn,
+        settings: { ...gateDefaults, threshold } };
+    });
     applyChain(savedChain, true);
     if (typeof state.bypass === 'boolean' &&
         state.bypass !== (bypass.getAttribute('aria-pressed') === 'true')) bypass.click();

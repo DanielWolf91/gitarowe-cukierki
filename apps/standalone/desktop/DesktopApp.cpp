@@ -418,6 +418,7 @@ private:
             state->setProperty("monitoring", monitoring);
             state->setProperty("inputPeak", callback_.rig.inputPeak());
             state->setProperty("outputPeak", callback_.rig.outputPeak());
+            state->setProperty("gateGain", callback_.rig.gateGain());
             const auto runningDevice = device && device->isPlaying() && !callback_.hasFailed();
             const auto tunerReady = runningDevice && !device->getActiveInputChannels().isZero();
             state->setProperty("tunerReady", tunerReady);
@@ -440,6 +441,18 @@ private:
         const auto value = message.getProperty("value", {});
         if (command == "chain") {
             if (const auto chain = parseStudioChain(value)) callback_.rig.setChain(*chain);
+        } else if (command == "gateResponse" && value.isObject()) {
+            const auto read = [&value](const char* key, double fallback, double min, double max) {
+                const auto raw = value.getProperty(key, fallback);
+                const auto number = (raw.isInt() || raw.isDouble()) ? static_cast<double>(raw) : fallback;
+                return std::isfinite(number) ? std::clamp(number, min, max) : fallback;
+            };
+            const auto rounded = [](double number) { return static_cast<unsigned>(std::lround(number)); };
+            callback_.rig.setGateResponse({rounded(read("attack", 0.8, 0.1, 20.0) * 10.0),
+                                            rounded(read("hold", 30, 0, 300)),
+                                            rounded(read("release", 70, 5, 500)),
+                                            rounded(read("range", 90, 0, 100)),
+                                            rounded(read("hysteresis", 8, 1, 18))});
         } else if (command == "presetSave" && value.isObject()) {
             savePreset(value);
         } else if (command == "presetLoad" && value.isString()) {

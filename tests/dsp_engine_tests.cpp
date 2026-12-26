@@ -67,6 +67,40 @@ void testDiSidechainHysteresisGate() {
                "Hysteresis keeps gate open during natural string decay without chatter");
 }
 
+void testGateTimingAndRange() {
+    constexpr unsigned rate = 48000;
+    constexpr std::size_t chunk = 256;
+    gc::dsp::DiHysteresisNoiseGate gate;
+    gate.setThresholds(-40.0f, 8.0f);
+    gate.setTiming({0.8f, 120, 45, 18});
+    gate.prepare(rate, chunk);
+    std::array<float, chunk> di{}, left{}, right{};
+    std::array<float*, 2> channels{left.data(), right.data()};
+    std::size_t index = 0;
+    auto render = [&](float level, unsigned blocks) {
+        for (unsigned block = 0; block < blocks; ++block) {
+            for (auto& sample : di) {
+                sample = level * std::sin(2.0 * std::numbers::pi * 41.2
+                                          * static_cast<double>(index++) / rate);
+            }
+            left.fill(1.0f);
+            right.fill(0.5f);
+            gate.process({channels.data(), 2, chunk, di.data()});
+        }
+        return left.back();
+    };
+
+    const auto floor = gc::dsp::dbToLinear(-18.0f);
+    expectNear(render(0.002f, 16), floor, 1e-4, "Quiet DI keeps stereo gate at configured attenuation");
+    expectNear(render(0.15f, 16), 1.0, 0.01, "Low bass notes open the gate");
+    expectNear(render(0.007f, 20), 1.0, 0.01, "Hysteresis keeps a quieter note open");
+    expectNear(render(0.0f, 12), 1.0, 0.01, "Hold preserves gain during short pauses");
+    const auto closing = render(0.0f, 25);
+    expectTrue(closing < 0.95f && closing > floor + 0.02f, "smooth release", "Gate closes gradually after hold");
+    expectNear(right.back(), left.back() * 0.5f, 1e-5, "Stereo gain tracks both channels together");
+    expectNear(render(0.0f, 90), floor, 0.0002, "Sustained silence reaches the configured floor");
+}
+
 void testOverdriveAdaaNumericalSafetyAndDcRejection() {
     gc::dsp::OverdriveAdaaNode drive;
     drive.prepare(48000.0, 512);
@@ -289,6 +323,7 @@ void testLockFreeMidiAndAutoEngageWah() {
 int main() {
     testDbuInputCalibration();
     testDiSidechainHysteresisGate();
+    testGateTimingAndRange();
     testOverdriveAdaaNumericalSafetyAndDcRejection();
     testBassLinkwitzRileyLr4PhaseCoherence();
     testGaplessSceneSwitchingZeroClick();

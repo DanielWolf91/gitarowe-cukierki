@@ -13,23 +13,41 @@ namespace gc::dsp {
  */
 class DiHysteresisNoiseGate final : public IAudioNode {
 public:
+    struct Timing {
+        float attackMs{0.8f};
+        unsigned holdMs{30}, releaseMs{70}, rangeDb{90};
+    };
+
     void setThresholds(float openDb, float hysteresisDb = 8.0f) noexcept {
         openThresholdLinear_ = dbToLinear(openDb);
         closeThresholdLinear_ = dbToLinear(openDb - std::max(1.0f, hysteresisDb));
     }
 
+    void setTiming(Timing timing) noexcept {
+        timing_ = timing;
+        const auto coefficient = [this](double ms) {
+            return static_cast<float>(-std::expm1(-1.0 / (ms * 0.001 * sampleRate_)));
+        };
+        attackCoeff_ = coefficient(std::clamp(timing.attackMs, 0.1f, 20.0f));
+        releaseCoeff_ = coefficient(std::clamp(timing.releaseMs, 5u, 500u));
+        holdSamplesMax_ = static_cast<std::size_t>(std::min(timing.holdMs, 300u) * 0.001 * sampleRate_);
+        holdCounter_ = std::min(holdCounter_, holdSamplesMax_);
+        floorGain_ = dbToLinear(-static_cast<float>(std::min(timing.rangeDb, 100u)));
+    }
+
     void prepare(double sampleRate, std::size_t /*maxBlockSize*/) noexcept override {
         sampleRate_ = sampleRate;
-        attackCoeff_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.0008 * sampleRate)));
-        releaseCoeff_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.045 * sampleRate)));
-        envReleaseCoeff_ = static_cast<float>(std::exp(-1.0 / (0.015 * sampleRate)));
-        holdSamplesMax_ = static_cast<std::size_t>(0.020 * sampleRate);
+        envAttackCoeff_ = static_cast<float>(-std::expm1(-1.0 / (0.00025 * sampleRate)));
+        envReleaseCoeff_ = static_cast<float>(-std::expm1(-1.0 / (0.012 * sampleRate)));
+        dcCoeff_ = static_cast<float>(std::exp(-2.0 * std::numbers::pi * 12.0 / sampleRate));
+        setTiming(timing_);
         reset();
     }
 
     void reset() noexcept override {
         envelope_ = 0.0f;
-        gateGain_ = 0.0f;
+        gateGain_ = floorGain_;
+        previousInput_ = dcState_ = 0.0f;
         holdCounter_ = 0;
         isOpen_ = false;
     }
@@ -43,12 +61,12 @@ public:
                                          : block.channels[0];
 
         for (std::size_t i = 0; i < block.numSamples; ++i) {
-            const float rectified = std::abs(detectorInput[i]);
-            if (rectified > envelope_) {
-                envelope_ = rectified;
-            } else {
-                envelope_ = rectified + envReleaseCoeff_ * (envelope_ - rectified);
-            }
+            const auto sample = std::isfinite(detectorInput[i]) ? detectorInput[i] : 0.0f;
+            dcState_ = (sample - previousInput_) + dcCoeff_ * dcState_;
+            previousInput_ = sample;
+            const auto rectified = std::abs(dcState_);
+            const auto detectorCoefficient = rectified > envelope_ ? envAttackCoeff_ : envReleaseCoeff_;
+            envelope_ += detectorCoefficient * (rectified - envelope_);
 
             if (!isOpen_ && envelope_ >= openThresholdLinear_) {
                 isOpen_ = true;
@@ -63,7 +81,7 @@ public:
                 }
             }
 
-            const float targetGain = isOpen_ ? 1.0f : 0.0f;
+            const float targetGain = isOpen_ ? 1.0f : floorGain_;
             const float coeff = (targetGain > gateGain_) ? attackCoeff_ : releaseCoeff_;
             gateGain_ += coeff * (targetGain - gateGain_);
 
@@ -74,14 +92,18 @@ public:
     }
 
     bool isGateOpen() const noexcept { return isOpen_; }
+    float gain() const noexcept { return gateGain_; }
 
 private:
     double sampleRate_{48000.0};
+    Timing timing_;
     float openThresholdLinear_{dbToLinear(-48.0f)};
     float closeThresholdLinear_{dbToLinear(-56.0f)};
     float attackCoeff_{0.1f};
     float releaseCoeff_{0.005f};
-    float envReleaseCoeff_{0.99f};
+    float envAttackCoeff_{0.08f}, envReleaseCoeff_{0.002f};
+    float dcCoeff_{0.998f}, previousInput_{}, dcState_{};
+    float floorGain_{dbToLinear(-90.0f)};
     float envelope_{0.0f};
     float gateGain_{0.0f};
     std::size_t holdSamplesMax_{960};
