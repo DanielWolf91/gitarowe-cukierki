@@ -58,6 +58,7 @@ public:
     }
     void setMonitoring(bool value) noexcept { monitoring_.store(value, std::memory_order_relaxed); }
     bool isMonitoring() const noexcept { return monitoring_.load(std::memory_order_relaxed); }
+    void setTunerMuted(bool value) noexcept { tunerMuted_.store(value, std::memory_order_relaxed); }
     float inputPeak() const noexcept { return inputPeak_.load(std::memory_order_relaxed); }
     float outputPeak() const noexcept { return outputPeak_.load(std::memory_order_relaxed); }
 
@@ -125,7 +126,7 @@ public:
         inputLevel_.setTarget(dsp::dbToLinear(inputDb_.load(std::memory_order_relaxed)));
         level_.setTarget(dsp::dbToLinear(outputDb_.load(std::memory_order_relaxed)));
         mix_.setTarget(bypass_.load(std::memory_order_relaxed) ? 0.0f : 1.0f);
-        monitor_.setTarget(isMonitoring() ? 1.0f : 0.0f);
+        monitor_.setTarget(isMonitoring() && !tunerMuted_.load(std::memory_order_relaxed) ? 1.0f : 0.0f);
         for (auto& mic : mics_) mic.updateTargets();
         std::size_t activeOutputs = 0;
         for (std::size_t channel = 0; channel < channelCount; ++channel)
@@ -280,7 +281,7 @@ private:
     std::atomic<bool> gateEnabled_{true};
     std::atomic<float> driveDb_{defaultDriveDb}, outputDb_{defaultOutputDb};
     std::atomic<float> inputPeak_{0.0f}, outputPeak_{0.0f};
-    std::atomic<bool> monitoring_{false}, bypass_{false};
+    std::atomic<bool> monitoring_{false}, bypass_{false}, tunerMuted_{false};
 };
 
 } // namespace gc::desktop

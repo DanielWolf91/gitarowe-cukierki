@@ -15,8 +15,6 @@
     '.gc-tone-form button { border: 1px solid #52525b; border-radius: 6px; padding: 6px 9px; }',
     '.gc-tone-form button:disabled { opacity: .5; }',
     '.gc-chain-frame { display: block; width: 100%; border: 0; min-height: 340px; }',
-    '.gc-tuner-track { position: relative; height: 24px; margin: 0 12px; background: linear-gradient(#52525b,#52525b) center/100% 1px no-repeat, linear-gradient(#71717a,#71717a) center/1px 14px no-repeat; }',
-    '#tunerNeedle { position: absolute; width: 3px; height: 24px; border-radius: 2px; transform: translateX(-50%); background: #e8b37c; }',
     '.gc-preset-dialog { width: min(90vw, 430px); padding: 1rem; border: 1px solid #52525b; border-radius: 10px; background: #17181b; color: #f4f4f5; }',
     '.gc-preset-dialog::backdrop { background: #000a; }',
     '@media (max-width: 1150px) { .gc-audio-status { display: none; } }'
@@ -128,6 +126,8 @@
   audioStatus.className = 'gc-audio-status';
   byId('statusToast').after(audioStatus);
   byId('statusToast').textContent = '';
+  let tunerState = {};
+  let showTunerCents = false;
   backend.addEventListener('studioState', state => {
     monitor.disabled = !state.ready;
     monitor.textContent = state.monitoring ? 'Wyłącz odsłuch' : 'Włącz odsłuch';
@@ -138,14 +138,16 @@
       && bypass.getAttribute('aria-pressed') !== 'true';
     frame.contentWindow?.postMessage({ type: 'gate-meter',
       gain: state.gateGain, enabled: gateIsOn }, location.origin);
-    if (!byId('tunerModal').classList.contains('hidden')) renderTuner(state);
+    tunerState = state;
+    if (byId('tunerModal').open) renderTuner(state);
     const metronome = byId('metroBtn');
     metronome.setAttribute('aria-pressed', String(Boolean(state.metroOn)));
     metronome.textContent = state.metroOn ? 'METRONOM ■ ' + (state.metroBeat || '') : 'METRONOM ▸';
   });
   backend.addEventListener('practiceMessage', message => toast(message));
   function renderTuner(state) {
-    const valid = state.tunerReady && Number.isFinite(state.tunerHz);
+    const valid = state.tunerReady && Number.isFinite(state.tunerHz) &&
+      Number.isFinite(state.tunerNote) && Number.isFinite(state.tunerCents);
     const notes = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
     const note = byId('tunerNote');
     const needle = byId('tunerNeedle');
@@ -153,13 +155,19 @@
     note.textContent = valid ? notes[((state.tunerNote % 12) + 12) % 12] + (Math.floor(state.tunerNote / 12) - 1) : '—';
     const cents = valid && Math.abs(state.tunerCents) >= 0.05 ? state.tunerCents : 0;
     byId('tunerReading').textContent = valid
-      ? state.tunerHz.toFixed(2) + ' Hz · ' + (cents >= 0 ? '+' : '') + cents.toFixed(1) + ' ct'
+      ? showTunerCents ? (cents > 0 ? '+' : '') + cents.toFixed(1) + ' ct' : state.tunerHz.toFixed(2) + ' Hz'
       : state.tunerReady ? 'Zagraj pojedynczą strunę' : 'Wybierz wejście w ustawieniach audio';
-    if (valid) {
-      needle.style.left = clamp(cents + 50, 0, 100) + '%';
-      needle.style.background = Math.abs(cents) < 3 ? '#34d399' : '#e8b37c';
-      note.style.color = needle.style.background;
-    }
+    if (valid) needle.style.left = clamp(cents + 50, 0, 100) + '%';
+    const inTune = valid && Math.abs(cents) <= 1;
+    needle.classList.toggle('in-tune', inTune);
+    note.classList.toggle('in-tune', inTune);
+    const mute = byId('tunerMute');
+    const muted = state.tunerMute !== false;
+    mute.setAttribute('aria-pressed', String(muted));
+    mute.textContent = muted ? 'Gitara wyciszona' : 'Gitara bez wyciszenia tunera';
+    const reference = byId('tunerReference');
+    if (document.activeElement !== reference && Number.isFinite(state.tunerReference))
+      reference.value = state.tunerReference.toFixed(1);
   }
   function meterHeight(peak) {
     return Math.max(0, Math.min(100, (20 * Math.log10(Math.max(peak, 0.001)) + 60) * 100 / 60)) + '%';
@@ -234,20 +242,26 @@
   for (const [id, message] of Object.entries(unavailable))
     bindClick(id, () => toast(message));
   const tunerModal = byId('tunerModal');
-  function toggleTuner(open) {
-    tunerModal.classList.toggle('hidden', !open);
-    send('tuner', open);
-    if (open) {
-      renderTuner({ tunerReady: true });
-      byId('closeTuner').focus();
-    } else {
-      byId('tunerBtn').focus();
-    }
-  }
-  bindClick('tunerBtn', () => toggleTuner(true));
-  bindClick('closeTuner', () => toggleTuner(false));
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !tunerModal.classList.contains('hidden')) toggleTuner(false);
+  bindClick('tunerBtn', () => {
+    tunerModal.showModal();
+    renderTuner(tunerState);
+    send('tuner', true);
+  });
+  bindClick('closeTuner', () => tunerModal.close());
+  tunerModal.addEventListener('close', () => {
+    send('tuner', false);
+    byId('tunerBtn').focus();
+  });
+  byId('tunerMute').addEventListener('click', () => send('tunerMute', tunerState.tunerMute === false));
+  byId('tunerUnits').addEventListener('click', event => {
+    showTunerCents = !showTunerCents;
+    event.currentTarget.textContent = showTunerCents ? 'Pokaż Hz' : 'Pokaż centy';
+    renderTuner(tunerState);
+  });
+  byId('tunerReference').addEventListener('change', event => {
+    const reference = event.currentTarget.valueAsNumber;
+    if (Number.isFinite(reference)) send('tunerReference', clamp(reference, 400, 480));
+    else event.currentTarget.value = (tunerState.tunerReference ?? 440).toFixed(1);
   });
   bindClick('metroBtn', () => send('metroToggle'));
 

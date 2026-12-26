@@ -46,6 +46,10 @@ target_compile_definitions(gitarowe_cukierki PRIVATE JUCE_USE_CURL=0)
 target_link_libraries(gitarowe_cukierki PRIVATE gc_desktop_art gc_ir_engine juce::juce_audio_devices juce::juce_gui_basics)
 
 if(WIN32)
+    option(GC_ENABLE_ASIO "Enable the JUCE ASIO backend under the bundled Steinberg SDK license" OFF)
+    if(GC_ENABLE_ASIO)
+        target_compile_definitions(gitarowe_cukierki PRIVATE JUCE_ASIO=1)
+    endif()
     FetchContent_Declare(gc_nam
         URL https://codeload.github.com/sdatkinson/NeuralAmpModelerCore/tar.gz/refs/tags/v0.6.2
         URL_HASH SHA256=c5431689c06970f4314d7457558b0de6a399a7a2ec373cd9c41a3a28517ed4af

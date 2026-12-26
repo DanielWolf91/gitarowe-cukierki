@@ -21,12 +21,26 @@
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
       }
+    },
+    {
+      "name": "windows-x64-asio",
+      "displayName": "Windows x64 z ASIO (Visual Studio 2022)",
+      "inherits": "windows-x64",
+      "binaryDir": "${sourceDir}/build/windows-x64-asio",
+      "cacheVariables": {
+        "GC_ENABLE_ASIO": "ON"
+      }
     }
   ],
   "buildPresets": [
     {
       "name": "windows-x64",
       "configurePreset": "windows-x64",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-x64-asio",
+      "configurePreset": "windows-x64-asio",
       "configuration": "Release"
     }
   ],

@@ -271,6 +271,23 @@ bool checkPracticeTools() {
     ok &= check(!gc::desktop::detectPitch(frame), "Broadband background noise should not report a note.");
     frame.samples.fill(0.0f);
     ok &= check(!gc::desktop::detectPitch(frame), "Silence should not report a note.");
+    const auto calibrated = gc::desktop::pitchForReference(432.0, 432.0);
+    const auto standard = gc::desktop::pitchForReference(432.0, 440.0);
+    ok &= check(calibrated.note == 69 && calibrated.cents == 0.0 && standard.cents < -30.0,
+                "Changing A4 should recalibrate cents without changing the measured frequency.");
+
+    rig.setBypass(true);
+    rig.setMonitoring(true);
+    rig.tuner.enable(true);
+    rig.setTunerMuted(true);
+    audio.input.fill(0.10f);
+    audio.render(rig, audio.input.data());
+    ok &= check(isSilent(audio.left) && rig.isMonitoring() && rig.inputPeak() > 0.09f,
+                "Tuner mute should silence the guitar output while preserving DI and the monitor setting.");
+    rig.setTunerMuted(false);
+    audio.render(rig, audio.input.data());
+    ok &= check(!isSilent(audio.left), "Releasing tuner mute should restore the guitar output.");
+    rig.setMonitoring(false);
 
     rig.metronome.setBpm(120);
     rig.metronome.setEnabled(true);

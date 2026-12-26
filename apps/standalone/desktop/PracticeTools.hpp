@@ -22,6 +22,12 @@ struct TunerPitch {
     int note{};
 };
 
+inline TunerPitch pitchForReference(double frequency, double reference) noexcept {
+    const auto midi = 69.0 + 12.0 * std::log2(frequency / reference);
+    const auto note = static_cast<int>(std::lround(midi));
+    return {frequency, 100.0 * (midi - note), note};
+}
+
 // The audio thread averages and downsamples the DI. The UI thread performs
 // the more expensive pitch analysis on a completed frame.
 class TunerInput {
@@ -177,10 +183,7 @@ inline std::optional<TunerPitch> detectPitch(const TunerFrame& frame) noexcept {
         }
     }
 
-    const auto hz = frame.sampleRate / precisePeriod;
-    const auto midi = 69.0 + 12.0 * std::log2(hz / 440.0);
-    const auto note = static_cast<int>(std::lround(midi));
-    return TunerPitch{hz, 100.0 * (midi - note), note};
+    return pitchForReference(frame.sampleRate / precisePeriod, 440.0);
 }
 
 class Metronome {

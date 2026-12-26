@@ -86,6 +86,11 @@ Zaktualizowany tuner odczytuje słabszy sygnał DI i analizuje
 dłuższe, nakładające się okna, aby dokładniej rozpoznawać niskie nuty oraz
 struny z silnymi harmonicznymi.
 
+Kod po wydaniu EXE z commita `171a6b8` rozszerza tuner o skalę ±50 ct,
+przełączanie odczytu Hz i centów, wyciszenie gitary na czas strojenia
+i zapisywaną kalibrację A4 w zakresie 400–480 Hz. Po zamknięciu tunera wraca
+dotychczasowe ustawienie odsłuchu.
+
 **Tor sygnałowy** to główna zakładka. Przeciągnij blok za uchwyt lub użyj
 strzałek. Przełącznik każdego bloku omija go w dźwięku, zachowując pozycję
 i ustawienia. **Dodaj efekt** udostępnia Overdrive, Delay i Reverb. Kliknij
@@ -134,6 +139,19 @@ Plik `Gitarowe Cukierki.exe` znajdziesz w
 W **Ustawieniach audio** wybierz **Windows Audio** (WASAPI), wejście interfejsu i wyjście
 słuchawkowe. Jeśli wejście jest niedostępne, sprawdź dostęp aplikacji klasycznych do
 mikrofonu w ustawieniach prywatności systemu Windows.
+
+Nowy panel w kodzie pozwala wybrać wejście instrumentu, kanały wyjściowe
+i wejścia MIDI. **Test** wysyła ton bezpośrednio na wybrane wyjścia.
+Odczyt **Wejście DI** pokazuje, czy sygnał dociera z instrumentu. Bufor podaje
+rozmiar w próbkach i czas w milisekundach. **Uruchom ponownie** ponownie otwiera
+urządzenie z aktualną konfiguracją.
+
+Dotychczasowe EXE korzysta z domyślnych backendów JUCE, gdzie ASIO jest
+wyłączone. Preset `windows-x64-asio` włącza `GC_ENABLE_ASIO` i używa
+nagłówków ASIO dostarczonych z JUCE. W systemie musi być zainstalowany
+64-bitowy sterownik ASIO producenta interfejsu. W tym wariancie przycisk
+**Panel sterownika** otwiera ustawienia sterownika, jeśli je udostępnia.
+Dystrybucja wariantu ASIO podlega warunkom [licencji ASIO SDK dołączonej do JUCE](https://github.com/juce-framework/JUCE/blob/8.0.12/modules/juce_audio_devices/native/asio/LICENSE.txt).
 
 ### Linux
 

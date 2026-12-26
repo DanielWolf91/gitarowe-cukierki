@@ -153,8 +153,11 @@ public:
         format_.setFont(juce::FontOptions{13.0f});
 
         addChildComponent(settings_);
+        settings_.onClose = [this] { showSettings(false); };
 
 #if JUCE_WINDOWS
+        tunerReference_ = std::clamp(properties_.getDoubleValue("tunerReference", 440.0), 400.0, 480.0);
+        tunerMute_ = properties_.getBoolValue("tunerMute", true);
         if (StudioView::isSupported()) {
             studio_ = std::make_unique<StudioView>([this](const juce::var& message) {
                 handleStudioCommand(message);
@@ -187,6 +190,8 @@ public:
         if (showingSettings_) {
             settings_.setEnabled(true);
             settings_.refresh(true);
+            settings_.reportError(openError_);
+            settings_.grabKeyboardFocus();
         }
         refreshStatus();
     }
@@ -277,10 +282,14 @@ public:
     }
 
     void resized() override {
+        if (showingSettings_) {
+            settings_.setBounds(getLocalBounds().withSizeKeepingCentre(630, 640));
+            return;
+        }
 #if JUCE_WINDOWS
         if (studio_ != nullptr) {
             studio_->setBounds(getLocalBounds());
-            if (!showingSettings_) return;
+            return;
         }
 #endif
         auto layout = getLocalBounds().reduced(20, 0);
@@ -309,10 +318,6 @@ public:
         status_.setBounds(footer.removeFromTop(32));
         format_.setBounds(footer);
 
-        if (showingSettings_) {
-            settings_.setBounds(layout);
-            return;
-        }
         auto stage = layout.reduced(0, 12);
         const auto sideWidth = std::clamp(stage.getWidth() / 6, 155, 215);
         leftCard_ = stage.removeFromLeft(sideWidth);
@@ -351,14 +356,16 @@ private:
 
     void showSettings(bool visible) {
         showingSettings_ = visible;
-        if (visible) {
-            callback_.rig.setMonitoring(false);
-            if (initialised_) settings_.refresh(true);
-        }
+        if (visible && initialised_) settings_.refresh(true);
         audioButton_.setButtonText(visible ? u8"Wróć do presetu" : u8"Ustawienia audio");
         settings_.setVisible(visible);
         settings_.setEnabled(initialised_);
         setRigControlsVisible(!visible);
+        for (auto* control : { static_cast<juce::Component*>(&audioButton_),
+                              static_cast<juce::Component*>(&title_),
+                              static_cast<juce::Component*>(&status_),
+                              static_cast<juce::Component*>(&format_) })
+            control->setVisible(!visible);
 #if JUCE_WINDOWS
         if (studio_ != nullptr) {
             studio_->setVisible(!visible);
@@ -368,10 +375,11 @@ private:
                                   static_cast<juce::Component*>(&title_),
                                   static_cast<juce::Component*>(&status_),
                                   static_cast<juce::Component*>(&format_) })
-                control->setVisible(visible);
+                control->setVisible(false);
         }
 #endif
         resized();
+        if (visible && initialised_) settings_.grabKeyboardFocus();
         repaint();
     }
 
@@ -414,7 +422,7 @@ private:
 #if JUCE_WINDOWS
         if (studio_ != nullptr && studioReady_ && !showingSettings_) {
             auto state = std::make_unique<juce::DynamicObject>();
-            state->setProperty("ready", ready && ampPlaying_ && !presetPending_.isObject() && !localLoading_);
+            state->setProperty("ready", ready && ampPlaying_ && !localLoading_);
             state->setProperty("monitoring", monitoring);
             state->setProperty("inputPeak", callback_.rig.inputPeak());
             state->setProperty("outputPeak", callback_.rig.outputPeak());
@@ -422,6 +430,8 @@ private:
             const auto runningDevice = device && device->isPlaying() && !callback_.hasFailed();
             const auto tunerReady = runningDevice && !device->getActiveInputChannels().isZero();
             state->setProperty("tunerReady", tunerReady);
+            state->setProperty("tunerReference", tunerReference_);
+            state->setProperty("tunerMute", tunerMute_);
             if (tunerReady && tunerPitch_) {
                 state->setProperty("tunerHz", tunerPitch_->frequency);
                 state->setProperty("tunerCents", tunerPitch_->cents);
@@ -429,7 +439,13 @@ private:
             }
             state->setProperty("metroOn", callback_.rig.metronome.isEnabled());
             state->setProperty("metroBeat", callback_.rig.metronome.beat());
-            state->setProperty("status", ready ? format_.getText() : status_.getText());
+            const auto audioStatus = !ready ? status_.getText()
+                : monitoring && callback_.rig.inputPeak() < 0.000032f
+                    ? juce::String{u8"Nie wykryto sygnału DI · sprawdź kanał wejściowy"}
+                    : presetPending_.isObject()
+                        ? juce::String{u8"Studio Crunch · zapisany NAM czeka na zgodną częstotliwość"}
+                        : format_.getText();
+            state->setProperty("status", audioStatus);
             studio_->emitEventIfBrowserIsVisible("studioState", juce::var(state.release()));
         }
 #endif
@@ -519,9 +535,8 @@ private:
             const auto last = properties_.getValue("lastStudioPreset");
             if (last.isNotEmpty()) {
                 loadPreset(last);
-                if (presetId_.isNotEmpty() && properties_.getXmlValue("audioDevice") != nullptr)
-                    openAudio();
             }
+            if (properties_.getXmlValue("audioDevice") != nullptr) openAudio();
             publishPresets();
         } else if (command == "settings") {
             audioButton_.triggerClick();
@@ -529,7 +544,12 @@ private:
             tunerOpen_ = static_cast<bool>(value);
             tunerPitch_.reset();
             callback_.rig.tuner.enable(tunerOpen_);
+            callback_.rig.setTunerMuted(tunerOpen_ && tunerMute_);
             if (tunerOpen_ && !initialised_) openAudio();
+        } else if (command == "tunerMute" && value.isBool() && tunerOpen_) {
+            tunerMute_ = static_cast<bool>(value);
+            callback_.rig.setTunerMuted(tunerMute_);
+            properties_.setValue("tunerMute", tunerMute_);
         } else if (command == "metroToggle") {
             if (!initialised_) openAudio();
             auto* device = devices_.getCurrentAudioDevice();
@@ -543,8 +563,7 @@ private:
                 studio_->emitEventIfBrowserIsVisible("practiceMessage", juce::var(juce::String{
                     u8"Metronom potrzebuje wyjścia audio. Sprawdź ustawienia."}));
             }
-        } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_
-                   && !presetPending_.isObject() && !localLoading_) {
+        } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_ && !localLoading_) {
             callback_.rig.setMonitoring(!callback_.rig.isMonitoring());
         } else if (command == "bypass" && value.isBool()) {
             callback_.rig.setBypass(static_cast<bool>(value));
@@ -561,6 +580,11 @@ private:
             if (command == "gate") callback_.rig.setGateDb(std::clamp(number, -90.0f, -20.0f));
             if (command == "output") callback_.rig.setOutputDb(std::clamp(number, -60.0f, 0.0f));
             if (command == "metroBpm") callback_.rig.metronome.setBpm(number);
+            if (command == "tunerReference" && tunerOpen_) {
+                tunerReference_ = std::round(10.0 * std::clamp(static_cast<double>(number), 400.0, 480.0)) / 10.0;
+                properties_.setValue("tunerReference", tunerReference_);
+                if (tunerPitch_) tunerPitch_ = pitchForReference(tunerPitch_->frequency, tunerReference_);
+            }
         }
     }
 
@@ -701,10 +725,11 @@ private:
             const auto now = juce::Time::getMillisecondCounter();
             if (callback_.rig.tuner.take(frame)) {
                 auto pitch = detectPitch(frame);
+                if (pitch) *pitch = pitchForReference(pitch->frequency, tunerReference_);
                 if (pitch && tunerPitch_ && pitch->note == tunerPitch_->note
                     && std::abs(pitch->cents - tunerPitch_->cents) < 10.0) {
                     pitch->cents = 0.70 * pitch->cents + 0.30 * tunerPitch_->cents;
-                    pitch->frequency = 440.0 * std::exp2((pitch->note - 69 + pitch->cents / 100.0) / 12.0);
+                    pitch->frequency = tunerReference_ * std::exp2((pitch->note - 69 + pitch->cents / 100.0) / 12.0);
                 }
                 tunerPitch_ = pitch;
                 lastTunerFrame_ = now;
@@ -761,6 +786,7 @@ private:
         }
 #endif
         inputMeter_.update(callback_.rig.inputPeak());
+        if (showingSettings_) settings_.updateSignal(callback_.rig.inputPeak());
         outputMeter_.update(callback_.rig.outputPeak());
         refreshStatus();
     }
@@ -790,7 +816,8 @@ private:
     std::unique_ptr<StudioView> studio_;
     bool studioReady_{false}, toneResumePending_{false};
     bool ampPlaying_{true};
-    bool tunerOpen_{false};
+    bool tunerOpen_{false}, tunerMute_{true};
+    double tunerReference_{440.0};
     std::optional<TunerPitch> tunerPitch_;
     juce::uint32 lastTunerFrame_{};
 #endif

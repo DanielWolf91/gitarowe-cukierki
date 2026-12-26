@@ -346,6 +346,41 @@
         radial-gradient(ellipse 75% 48% at 50% 42%, rgba(153, 27, 27, 0.22) 0%, transparent 70%),
         linear-gradient(180deg, #070709 0%, #0d0d10 60%, #140e10 82%, #060607 100%);
     }
+    .gc-tuner {
+      width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto;
+      padding: 22px 26px; border: 1px solid #625242; border-radius: 17px;
+      background: #17181b; color: #f6eee7; box-shadow: 0 22px 75px #000b;
+    }
+    .gc-tuner::backdrop { background: #060608ca; }
+    .gc-tuner-header, .gc-tuner-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .gc-tuner-header h2 { font-size: 15px; font-weight: 650; letter-spacing: .04em; }
+    .gc-tuner button, .gc-tuner input {
+      border: 1px solid #575150; border-radius: 7px; padding: 6px 11px;
+      background: #232428; color: inherit; font-size: 12px;
+    }
+    .gc-tuner button:hover { border-color: #e8b37c; }
+    .gc-tuner button[aria-pressed="true"] { border-color: #e8b37c; color: #e8b37c; }
+    .gc-tuner-scale { display: flex; justify-content: space-between; color: #b6adb0; font-size: 12px; }
+    .gc-tuner-meter { margin: 30px 6px 16px; }
+    .gc-tuner-track {
+      position: relative; height: 48px; margin: 3px 4px 0;
+      background: linear-gradient(90deg, #865d46, #6d5949 42%, #b89974 50%, #6d5949 58%, #865d46) center/100% 2px no-repeat;
+    }
+    .gc-tuner-target {
+      position: absolute; top: 50%; left: 50%; width: 18px; height: 33px;
+      transform: translate(-50%, -50%); border: 1px solid #b89974; border-radius: 6px; background: #242323;
+    }
+    #tunerNeedle {
+      position: absolute; top: 50%; height: 30px; width: 5px;
+      transform: translate(-50%, -50%); border-radius: 2px; background: #e8b37c;
+      box-shadow: 0 0 10px #e8b37c66; transition: left 65ms linear;
+    }
+    #tunerNeedle.in-tune { background: #82dbb4; box-shadow: 0 0 10px #82dbb488; }
+    #tunerNote { font-size: 54px; font-weight: 700; line-height: 1.15; text-align: center; }
+    #tunerNote.in-tune { color: #82dbb4; }
+    #tunerReading { text-align: center; min-height: 32px; color: #ddd0c5; font: 16px ui-monospace, monospace; }
+    .gc-tuner-footer { margin-top: 16px; padding-top: 13px; border-top: 1px solid #393537; font-size: 12px; }
+    .gc-tuner-footer input { width: 86px; margin-left: 5px; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body class="bg-[#090a0c] text-zinc-100 antialiased m-0 p-0 select-none">
@@ -941,19 +976,26 @@
     </footer>
 
     <!-- Quick Tuner Overlay -->
-    <div id="tunerModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="w-full max-w-sm rounded-2xl bg-[#141518] border border-white/15 p-6 text-center space-y-4 shadow-2xl">
-        <div class="flex items-center justify-between text-xs text-zinc-400">
-          <span class="tracking-widest font-semibold">TUNER</span>
-          <button id="closeTuner" class="px-2.5 py-1 rounded bg-white/10 text-white">✕</button>
-        </div>
-        <div id="tunerNote" class="text-6xl font-bold text-emerald-400 tracking-tight">—</div>
-        <div id="tunerReading" class="text-xs font-mono text-zinc-400">Zagraj pojedynczą strunę</div>
+    <dialog id="tunerModal" class="gc-tuner" aria-labelledby="tunerTitle">
+      <header class="gc-tuner-header">
+        <h2 id="tunerTitle">Tuner</h2>
+        <button id="tunerMute" type="button" aria-pressed="true">Gitara wyciszona</button>
+        <button id="closeTuner" type="button" aria-label="Zamknij tuner" autofocus>✕</button>
+      </header>
+      <div class="gc-tuner-meter" aria-hidden="true">
+        <div class="gc-tuner-scale"><span>−50 ct</span><span>0</span><span>+50 ct</span></div>
         <div class="gc-tuner-track" aria-hidden="true">
+          <span class="gc-tuner-target"></span>
           <span id="tunerNeedle" hidden></span>
         </div>
       </div>
-    </div>
+      <div id="tunerNote">—</div>
+      <div id="tunerReading">Zagraj pojedynczą strunę</div>
+      <footer class="gc-tuner-footer">
+        <button id="tunerUnits" type="button" aria-label="Przełącz odczyt częstotliwości i centów">Pokaż centy</button>
+        <label>A4 <input id="tunerReference" type="number" min="400" max="480" step="0.1" value="440.0"> Hz</label>
+      </footer>
+    </dialog>
 
     <!-- Settings / dBu Calibration Modal -->
     <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -1054,8 +1096,8 @@
     });
 
     // Bottom Bar Modals & Tap Tempo
-    document.getElementById('tunerBtn').addEventListener('click', () => document.getElementById('tunerModal').classList.remove('hidden'));
-    document.getElementById('closeTuner').addEventListener('click', () => document.getElementById('tunerModal').classList.add('hidden'));
+    document.getElementById('tunerBtn').addEventListener('click', () => document.getElementById('tunerModal').showModal());
+    document.getElementById('closeTuner').addEventListener('click', () => document.getElementById('tunerModal').close());
     document.getElementById('settingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
     document.getElementById('closeSettings').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
     document.getElementById('menuBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
