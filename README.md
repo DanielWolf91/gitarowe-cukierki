@@ -22,9 +22,9 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Wersja testowa Windows x64 do pobrania: [ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip).
-Po pobraniu rozpakuj ZIP i przeczytaj `START.txt`. Pakiet jest wersją testową bez
-instalatora; poniżej opisano też budowanie aplikacji ze źródeł.
+Aktualna wersja testowa to [EXE dla Windows x64](downloads/Gitarowe-Cukierki-Windows-x64.exe).
+Uruchom pobrany plik bez instalatora. Główny widok wymaga WebView2 Runtime.
+Plik zbudowano z commita `a7cc689`. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
 
 Główny ekran Windows ładuje `docs/ui-mockup.html` z zasobów aplikacji przez
 Microsoft Edge WebView2 Runtime. Połączenie internetowe do wyświetlenia makiety
@@ -56,7 +56,7 @@ z wejścia instrumentu przed efektami i pokazuje nutę, częstotliwość oraz
 odchyłkę w centach względem A4 = 440 Hz. Zagraj pojedynczą strunę.
 **METRONOM** włącza lub wyłącza klik 4/4 na wybranym wyjściu, także przy
 wyciszonej gitarze. **TAP** ustawia tempo, które jest początkowo równe 120 BPM.
-Te funkcje trafią do kolejnego ZIP-a.
+Te funkcje są dostępne w aktualnym EXE.
 
 Kliknij **Bramka szumów** w torze, aby zmienić próg, atak, podtrzymanie,
 zamykanie, tłumienie i histerezę. Miernik pokazuje aktualną redukcję.
@@ -89,7 +89,7 @@ z czystymi powtórkami, **Tape** z ciemniejszym echem i modulacją oraz
 feedback i poziom echa. Reverb oferuje **Room** z krótszymi odbiciami,
 gęstszy **Plate** i **Hall** z dłuższym ogonem. Typy i parametry zapisują
 się w presetach. Starsze presety używają ustawień Digital i Room.
-Te warianty trafią do kolejnego ZIP-a.
+Te warianty są dostępne w aktualnym EXE.
 
 Wejście i wyjście są stałe. NAM oraz Dual IR sumują wejście stereo do mono na
 wejściu danego bloku. Dual IR tworzy stereo na wyjściu. Przy aktywnym modelu
