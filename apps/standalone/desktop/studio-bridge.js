@@ -15,6 +15,8 @@
     '.gc-tone-form button { border: 1px solid #52525b; border-radius: 6px; padding: 6px 9px; }',
     '.gc-tone-form button:disabled { opacity: .5; }',
     '.gc-chain-frame { display: block; width: 100%; border: 0; min-height: 340px; }',
+    '.gc-tuner-track { position: relative; height: 24px; margin: 0 12px; background: linear-gradient(#52525b,#52525b) center/100% 1px no-repeat, linear-gradient(#71717a,#71717a) center/1px 14px no-repeat; }',
+    '#tunerNeedle { position: absolute; width: 3px; height: 24px; border-radius: 2px; transform: translateX(-50%); background: #e8b37c; }',
     '.gc-preset-dialog { width: min(90vw, 430px); padding: 1rem; border: 1px solid #52525b; border-radius: 10px; background: #17181b; color: #f4f4f5; }',
     '.gc-preset-dialog::backdrop { background: #000a; }',
     '@media (max-width: 1150px) { .gc-audio-status { display: none; } }'
@@ -123,7 +125,29 @@
     audioStatus.textContent = state.status;
     byId('inMeter').style.height = meterHeight(state.inputPeak);
     byId('outMeter').style.height = meterHeight(state.outputPeak);
+    if (!byId('tunerModal').classList.contains('hidden')) renderTuner(state);
+    const metronome = byId('metroBtn');
+    metronome.setAttribute('aria-pressed', String(Boolean(state.metroOn)));
+    metronome.textContent = state.metroOn ? 'METRONOM ■ ' + (state.metroBeat || '') : 'METRONOM ▸';
   });
+  backend.addEventListener('practiceMessage', message => toast(message));
+  function renderTuner(state) {
+    const valid = state.tunerReady && Number.isFinite(state.tunerHz);
+    const notes = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+    const note = byId('tunerNote');
+    const needle = byId('tunerNeedle');
+    needle.hidden = !valid;
+    note.textContent = valid ? notes[((state.tunerNote % 12) + 12) % 12] + (Math.floor(state.tunerNote / 12) - 1) : '—';
+    const cents = valid && Math.abs(state.tunerCents) >= 0.05 ? state.tunerCents : 0;
+    byId('tunerReading').textContent = valid
+      ? state.tunerHz.toFixed(2) + ' Hz · ' + (cents >= 0 ? '+' : '') + cents.toFixed(1) + ' ct'
+      : state.tunerReady ? 'Zagraj pojedynczą strunę' : 'Wybierz wejście w ustawieniach audio';
+    if (valid) {
+      needle.style.left = clamp(cents + 50, 0, 100) + '%';
+      needle.style.background = Math.abs(cents) < 3 ? '#34d399' : '#e8b37c';
+      note.style.color = needle.style.background;
+    }
+  }
   function meterHeight(peak) {
     return Math.max(0, Math.min(100, (20 * Math.log10(Math.max(peak, 0.001)) + 60) * 100 / 60)) + '%';
   }
@@ -181,11 +205,27 @@
   const unavailable = {
     loadIrBtn: 'Wczytywanie własnego IR jest w przygotowaniu.',
     autoAlignBtn: 'Wyrównanie fazy Dual IR jest w przygotowaniu.',
-    vaultCaptureBtn: 'AI Capture jest w przygotowaniu.',
-    tunerBtn: 'Tuner sygnału na żywo jest w przygotowaniu.'
+    vaultCaptureBtn: 'AI Capture jest w przygotowaniu.'
   };
   for (const [id, message] of Object.entries(unavailable))
     bindClick(id, () => toast(message));
+  const tunerModal = byId('tunerModal');
+  function toggleTuner(open) {
+    tunerModal.classList.toggle('hidden', !open);
+    send('tuner', open);
+    if (open) {
+      renderTuner({ tunerReady: true });
+      byId('closeTuner').focus();
+    } else {
+      byId('tunerBtn').focus();
+    }
+  }
+  bindClick('tunerBtn', () => toggleTuner(true));
+  bindClick('closeTuner', () => toggleTuner(false));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !tunerModal.classList.contains('hidden')) toggleTuner(false);
+  });
+  bindClick('metroBtn', () => send('metroToggle'));
 
   const tonePanel = byId('t3kSearchBtn').parentElement.parentElement;
   tonePanel.innerHTML = `
@@ -465,8 +505,11 @@
     if (taps.length && now - taps.at(-1) > 2500) taps = [];
     taps.push(now);
     if (taps.length > 5) taps.shift();
-    if (taps.length > 1)
-      byId('bpmText').textContent = (60000 * (taps.length - 1) / (now - taps[0])).toFixed(1) + ' BPM';
+    if (taps.length > 1) {
+      const bpm = clamp(60000 * (taps.length - 1) / (now - taps[0]), 30, 300);
+      byId('bpmText').textContent = bpm.toFixed(1) + ' BPM';
+      send('metroBpm', bpm);
+    }
   });
   send('ready');
 })();

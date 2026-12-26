@@ -49,7 +49,14 @@ mikrofony mają niezależne włączanie, poziom, panoramę i odwrócenie polaryz
 Do porównania charakterystyk wycisz drugi mikrofon jego przyciskiem zasilania.
 
 Odpowiedzi IR są wbudowanymi modelami syntetycznymi. Import WAV, automatyczne
-wyrównanie fazy, pozostałe efekty i tuner są opisane w `TODO.md`.
+wyrównanie fazy i pozostałe efekty są opisane w `TODO.md`.
+
+W kodzie Windows dostępne są narzędzia do ćwiczeń. **TUNER** czyta sygnał
+z wejścia instrumentu przed efektami i pokazuje nutę, częstotliwość oraz
+odchyłkę w centach względem A4 = 440 Hz. Zagraj pojedynczą strunę.
+**METRONOM** włącza lub wyłącza klik 4/4 na wybranym wyjściu, także przy
+wyciszonej gitarze. **TAP** ustawia tempo, które jest początkowo równe 120 BPM.
+Te funkcje trafią do kolejnego ZIP-a.
 
 W panelu **TONE3000** podaj **Publishable Key** (`t3k_pub_…`) z ustawień konta.
 Kliknij **Połącz**, skopiuj wyświetlony kod i użyj **Otwórz TONE3000**, aby

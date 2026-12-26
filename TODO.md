@@ -9,8 +9,9 @@ Statusy: `Todo` · `In Progress` · `Blocked` · `Done`
 - [x] P0-002 Wdrożyć bezpieczny wątkowo graf sygnałowy `SignalChainGraph`, wygładzanie parametrów `ParameterSmoother`, ochronę FTZ/DAZ oraz kalibrację wejścia w `dBu`. *(Done — 1.40% CPU @ 48 kHz / 64 próbki)*
 - [x] P0-003 Przygotować dwuslotowy mechanizm bezszwowego przełączania scen (*Gapless Scene Crossfade*) bez alokacji w wątku audio. *(Done — test ciągłości 440 Hz bez kliknięć zaliczony)*
 - [ ] P0-004 Podpiąć warstwę Audio I/O Windows (JUCE 8: WASAPI, ewentualnie ASIO) z panelem wyboru interfejsu, bufora (16–512 próbek) i miernikiem latencji round-trip. *(W toku — aplikacja JUCE z wyborem urządzenia i bufora, presetem Studio Crunch, miernikami oraz danymi o latencji ze sterownika. Pozostały pomiar pętli i weryfikacja na Windows.)*
-- [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — działają ustawienia urządzeń, podstawowy tor, Dual IR, pasek toru i lokalne presety z NAM. Pozostały import własnych IR, efekty, tuner, metronom, MIDI i AI Capture.)*
+- [ ] P0-005 Doprowadzić aplikację Windows do pełnej zgodności z `docs/ui-mockup.html`. *(W toku — działają ustawienia urządzeń, podstawowy tor, Dual IR, pasek toru, lokalne presety z NAM, tuner i metronom. Pozostały import własnych IR, dodatkowe efekty, MIDI i AI Capture.)*
 - [x] P0-006 Udostępnić główną zakładkę Tor sygnałowy. [Zaakceptowany edytor](docs/signal-chain-editor-mockup.html) działa w Windows z kolejnością, omijaniem bloków, efektami Overdrive, Delay i Reverb oraz zapisem w presetach. Kompilację Windows x64 i działanie toru sprawdzono automatycznie. Odsłuch przez fizyczny interfejs pozostaje do sprawdzenia.
+- [x] P0-007 Podłączyć tuner do surowego wejścia i metronom do wyjścia audio z tempem TAP. *(Testy wykrywania nut, odstępów kliku i panelu oraz kompilacja Windows x64 przeszły. Zmiany czekają na kolejną paczkę.)*
 
 ## P1 — Efekty Gitarowe i Basowe Klasy Studio (`guitar-bass-dsp-fx`)
 - [x] P1-001 Wdrożyć adaptacyjną bramkę szumów z histerezą sterowaną bezpośrednio z surowego sygnału DI (sidechain przed przesterami). *(Done — `DiHysteresisNoiseGate` + testy jednostkowe)*

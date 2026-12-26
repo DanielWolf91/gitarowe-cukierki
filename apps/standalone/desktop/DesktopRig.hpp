@@ -3,6 +3,7 @@
 #include "gc/dsp/GuitarBassEffects.hpp"
 #include "CabinetMic.hpp"
 #include "StudioChain.hpp"
+#include "PracticeTools.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +18,8 @@ class DesktopRig {
     static constexpr std::size_t blockSize = 256;
 
 public:
+    TunerInput tuner;
+    Metronome metronome;
     using MicSettings = CabinetMic<blockSize>::Settings;
     void setChain(const StudioChain& chain) noexcept { requestedChain_.store(chain.pack(), std::memory_order_relaxed); }
     // Install while the device callback is detached.
@@ -46,6 +49,8 @@ public:
     // Called at device start, before any render callbacks.
     void prepare(double sampleRate) noexcept {
         sampleRate_ = sampleRate;
+        tuner.prepare(sampleRate);
+        metronome.prepare(sampleRate);
         appliedGateDb_ = gateDb_.load(std::memory_order_relaxed);
         gate_.setThresholds(appliedGateDb_, 8.0f);
         gate_.prepare(sampleRate, blockSize);
@@ -74,18 +79,26 @@ public:
 
     void stop() noexcept {
         setMonitoring(false);
+        metronome.setEnabled(false);
         publishPeaks(0.0f, 0.0f);
     }
 
     void render(const float* input, float* const* outputs, std::size_t channelCount,
                 std::size_t sampleCount) noexcept {
+        tuner.capture(input, sampleCount);
+        metronome.beginBlock();
         if (input == nullptr) {
-            for (std::size_t channel = 0; channel < channelCount; ++channel) {
-                if (outputs[channel] != nullptr)
-                    std::fill_n(outputs[channel], sampleCount, 0.0f);
+            float peak = 0.0f;
+            for (std::size_t i = 0; i < sampleCount; ++i) {
+                const auto click = metronome.sample();
+                for (std::size_t channel = 0; channel < channelCount; ++channel)
+                    if (outputs[channel] != nullptr) {
+                        outputs[channel][i] = click;
+                        peak = std::max(peak, std::abs(click));
+                    }
             }
             monitor_.reset(0.0f);
-            publishPeaks(0.0f, 0.0f);
+            publishPeaks(0.0f, peak);
             return;
         }
 
@@ -132,9 +145,10 @@ public:
                 const auto mix = mix_.getNextValue() * topologyGain_;
                 const auto monitor = monitor_.getNextValue();
                 const auto level = level_.getNextValue();
+                const auto click = metronome.sample();
                 const auto output = [&](float wet) {
-                    return monitor < 0.0001f ? 0.0f
-                        : std::clamp(std::lerp(dry_[i], wet, mix) * level * monitor, -1.0f, 1.0f);
+                    const auto guitar = monitor < 0.0001f ? 0.0f : std::lerp(dry_[i], wet, mix) * level * monitor;
+                    return std::clamp(guitar + click, -1.0f, 1.0f);
                 };
                 if (activeOutputs == 1) left_[i] = right_[i] = (left_[i] + right_[i]) * 0.5f;
                 left_[i] = output(left_[i]);

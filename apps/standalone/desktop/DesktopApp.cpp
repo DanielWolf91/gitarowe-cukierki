@@ -418,6 +418,16 @@ private:
             state->setProperty("monitoring", monitoring);
             state->setProperty("inputPeak", callback_.rig.inputPeak());
             state->setProperty("outputPeak", callback_.rig.outputPeak());
+            const auto runningDevice = device && device->isPlaying() && !callback_.hasFailed();
+            const auto tunerReady = runningDevice && !device->getActiveInputChannels().isZero();
+            state->setProperty("tunerReady", tunerReady);
+            if (tunerReady && tunerPitch_) {
+                state->setProperty("tunerHz", tunerPitch_->frequency);
+                state->setProperty("tunerCents", tunerPitch_->cents);
+                state->setProperty("tunerNote", tunerPitch_->note);
+            }
+            state->setProperty("metroOn", callback_.rig.metronome.isEnabled());
+            state->setProperty("metroBeat", callback_.rig.metronome.beat());
             state->setProperty("status", ready ? format_.getText() : status_.getText());
             studio_->emitEventIfBrowserIsVisible("studioState", juce::var(state.release()));
         }
@@ -486,6 +496,24 @@ private:
             publishPresets();
         } else if (command == "settings") {
             audioButton_.triggerClick();
+        } else if (command == "tuner" && value.isBool()) {
+            tunerOpen_ = static_cast<bool>(value);
+            tunerPitch_.reset();
+            callback_.rig.tuner.enable(tunerOpen_);
+            if (tunerOpen_ && !initialised_) openAudio();
+        } else if (command == "metroToggle") {
+            if (!initialised_) openAudio();
+            auto* device = devices_.getCurrentAudioDevice();
+            auto& metronome = callback_.rig.metronome;
+            if (metronome.isEnabled()) {
+                metronome.setEnabled(false);
+            } else if (device && device->isPlaying() && !callback_.hasFailed()
+                       && !device->getActiveOutputChannels().isZero()) {
+                metronome.setEnabled(true);
+            } else if (studio_ && !showingSettings_) {
+                studio_->emitEventIfBrowserIsVisible("practiceMessage", juce::var(juce::String{
+                    u8"Metronom potrzebuje wyjścia audio. Sprawdź ustawienia."}));
+            }
         } else if (command == "monitor" && monitor_.isEnabled() && ampPlaying_
                    && !presetPending_.isObject() && !localLoading_) {
             callback_.rig.setMonitoring(!callback_.rig.isMonitoring());
@@ -503,6 +531,7 @@ private:
             if (command == "input") callback_.rig.setInputDb(std::clamp(number, -12.0f, 12.0f));
             if (command == "gate") callback_.rig.setGateDb(std::clamp(number, -90.0f, -20.0f));
             if (command == "output") callback_.rig.setOutputDb(std::clamp(number, -60.0f, 0.0f));
+            if (command == "metroBpm") callback_.rig.metronome.setBpm(number);
         }
     }
 
@@ -620,6 +649,16 @@ private:
 
     void timerCallback() override {
 #if JUCE_WINDOWS
+        if (tunerOpen_) {
+            TunerFrame frame;
+            const auto now = juce::Time::getMillisecondCounter();
+            if (callback_.rig.tuner.take(frame)) {
+                tunerPitch_ = detectPitch(frame);
+                lastTunerFrame_ = now;
+            } else if (now - lastTunerFrame_ > 350) {
+                tunerPitch_.reset();
+            }
+        }
         tone3000_.tick();
         auto* device = devices_.getCurrentAudioDevice();
         if (presetPending_.isObject() && !tone3000_.isBusy()) {
@@ -686,6 +725,9 @@ private:
     std::unique_ptr<StudioView> studio_;
     bool studioReady_{false};
     bool ampPlaying_{true};
+    bool tunerOpen_{false};
+    std::optional<TunerPitch> tunerPitch_;
+    juce::uint32 lastTunerFrame_{};
 #endif
 };
 

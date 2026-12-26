@@ -223,6 +223,52 @@ bool checkEditableChain() {
     return ok;
 }
 
+bool checkPracticeTools() {
+    gc::desktop::DesktopRig rig;
+    AudioBuffers audio;
+    rig.prepare(48000.0);
+    rig.tuner.enable(true);
+    gc::desktop::TunerFrame frame;
+    bool ok = true;
+    for (const auto& [hz, midi] : {std::pair{82.4069, 40}, std::pair{30.8677, 23}, std::pair{445.0, 69}}) {
+        std::optional<gc::desktop::TunerPitch> pitch;
+        std::size_t sampleIndex = 0;
+        for (int pass = 0; pass < 3 && !pitch; ++pass) {
+            for (auto& sample : audio.input) {
+                const double angle = 2.0 * std::numbers::pi * hz * static_cast<double>(sampleIndex++) / 48000.0;
+                sample = static_cast<float>(0.12 * std::sin(angle) + 0.15 * std::sin(2.0 * angle));
+            }
+            audio.render(rig, audio.input.data());
+            if (rig.tuner.take(frame)) pitch = gc::desktop::detectPitch(frame);
+        }
+        ok &= check(pitch && pitch->note == midi && std::abs(pitch->frequency - hz) < hz * 0.003,
+                    "Tuner should identify guitar E2, bass B0 and sharp A4 from muted DI.");
+        ok &= check(isSilent(audio.left), "Tuner should work with monitoring off.");
+    }
+    frame.samples.fill(0.0f);
+    ok &= check(!gc::desktop::detectPitch(frame), "Silence should not report a note.");
+
+    rig.metronome.setBpm(120);
+    rig.metronome.setEnabled(true);
+    std::array<float, 24004> clicks{};
+    float* channel = clicks.data();
+    rig.render(nullptr, &channel, 1, clicks.size());
+    ok &= check(std::abs(clicks[1]) > 0.01f
+                    && std::any_of(clicks.begin() + 24000, clicks.end(), [](float x) { return std::abs(x) > 0.01f; })
+                    && clicks[10000] == 0.0f && rig.metronome.beat() == 2,
+                "120 BPM should produce clicks half a second apart without a guitar input.");
+    rig.metronome.setEnabled(false);
+    rig.render(nullptr, &channel, 1, clicks.size());
+    ok &= check(isSilent(clicks), "Stopping the metronome should silence its output.");
+    rig.metronome.setBpm(150);
+    rig.metronome.setEnabled(true);
+    rig.render(nullptr, &channel, 1, clicks.size());
+    ok &= check(std::any_of(clicks.begin() + 19200, clicks.begin() + 19204,
+                            [](float x) { return std::abs(x) > 0.01f; })
+                    && clicks[24000] == 0.0f, "Changing BPM should change the audio clock.");
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -231,8 +277,9 @@ int main() {
     const bool inputAndGateOk = checkInputAndGateControls();
     const bool dualMicOk = checkDualMicMix();
     const bool chainOk = checkEditableChain();
-    if (routingOk && crunchOk && inputAndGateOk && dualMicOk && chainOk) {
-        std::cout << "Desktop rig routing, drive, input, gate and Dual IR checks passed.\n";
+    const bool practiceOk = checkPracticeTools();
+    if (routingOk && crunchOk && inputAndGateOk && dualMicOk && chainOk && practiceOk) {
+        std::cout << "Desktop rig, tuner and metronome checks passed.\n";
         return EXIT_SUCCESS;
     }
     return EXIT_FAILURE;
