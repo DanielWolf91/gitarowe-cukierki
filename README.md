@@ -64,18 +64,28 @@ Bramka wykrywa nutę z surowego wejścia DI, nawet jeśli ustawisz jej blok
 za przesterem. Nowe presety zapisują cały zestaw parametrów, a starsze
 zachowują dotychczasowy próg i stan bloku.
 
-W panelu **TONE3000** podaj **Publishable Key** (`t3k_pub_…`) z ustawień konta.
-Kliknij **Połącz**, skopiuj wyświetlony kod i użyj **Otwórz TONE3000**, aby
-potwierdzić dostęp w przeglądarce. Po zalogowaniu aplikacja wyświetli popularne
-brzmienia, a wyszukiwarka filtruje katalog NAM A2. Sesja działa do wygaśnięcia
-lub zamknięcia aplikacji. Tokeny pozostają w pamięci procesu.
+W aktualnym kodzie Windows przycisk **Zaloguj się w przeglądarce** otwiera
+oficjalną stronę TONE3000. Przy pierwszej konfiguracji podaj **Publishable Key**
+(`t3k_pub_…`) z ustawień TONE3000. Można go też ustawić zmienną
+`GC_TONE3000_CLIENT_ID`. Zaloguj się na stronie i potwierdź dostęp. Jeżeli
+przeglądarka się nie otworzy, skopiuj kod i kliknij **Otwórz TONE3000**.
+Aplikacja odnawia sesję po ponownym uruchomieniu za pomocą tokenu z
+Menedżera poświadczeń Windows. **Wyloguj z aplikacji** usuwa zapamiętany token.
 
-Wybierz brzmienie i kliknij **Pokaż modele**, a następnie **Wczytaj do toru**.
+Wybierz brzmienie i kliknij **Pokaż modele**. Przycisk **Pobierz** zapisuje NAM
+w katalogu `PobraneBrzmienia` obok ustawień aplikacji w profilu Windows. W sekcji
+**Pobrane brzmienia** kliknij **Dodaj do toru**, również po wylogowaniu lub
+bez internetu. **Wczytaj do toru** ładuje model bezpośrednio z katalogu online.
 Włącz ponownie odsłuch, gdy pojawi się nazwa aktywnego modelu. Model mono NAM
 zastępuje Studio Crunch między bramką a kolumną. Modele typu amp-cab mają już
 kolumnę i omijają Dual IR. Przycisk **Przywróć Studio Crunch** usuwa model z toru.
 Częstotliwość urządzenia musi być zgodna z modelem, zwykle 48 kHz. Wyszukiwanie
 nagraniem jest w przygotowaniu.
+
+Zaktualizowany tuner w kodzie Windows odczytuje słabszy sygnał DI i analizuje
+dłuższe, nakładające się okna, aby dokładniej rozpoznawać niskie nuty oraz
+struny z silnymi harmonicznymi. Te zmiany i nowa integracja TONE3000 oczekują
+na kolejną kompilację Windows.
 
 **Tor sygnałowy** to główna zakładka. Przeciągnij blok za uchwyt lub użyj
 strzałek. Przełącznik każdego bloku omija go w dźwięku, zachowując pozycję

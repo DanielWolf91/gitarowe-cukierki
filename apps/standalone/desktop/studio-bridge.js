@@ -255,9 +255,12 @@
   tonePanel.innerHTML = `
     <h2 class="text-sm font-bold text-white">TONE3000</h2>
     <form class="gc-tone-form" data-tone="connect">
-      <input type="text" placeholder="t3k_pub_…" aria-label="Publishable Key TONE3000"
-             maxlength="256" autocomplete="off" spellcheck="false" required>
-      <button type="submit">Połącz</button>
+      <button type="submit">Zaloguj się w przeglądarce</button>
+      <details data-tone="client">
+        <summary>Klucz publiczny TONE3000</summary>
+        <input type="text" placeholder="t3k_pub_…" aria-label="Klucz publiczny TONE3000"
+               maxlength="256" autocomplete="off" spellcheck="false">
+      </details>
     </form>
     <div class="gc-tone-form" data-tone="activate" hidden>
       <strong data-tone="code"></strong>
@@ -269,13 +272,16 @@
       <button type="submit">Szukaj</button>
     </form>
     <div class="gc-tone-form" data-tone="session" hidden>
-      <button type="button" data-tone="disconnect">Rozłącz</button>
+      <button type="button" data-tone="disconnect">Wyloguj z aplikacji</button>
     </div>
-    <p class="text-xs text-zinc-400" role="status" data-tone="status">Połącz konto za pomocą Publishable Key.</p>
+    <p class="text-xs text-zinc-400" role="status" data-tone="status">Zaloguj się, aby otworzyć katalog.</p>
     <div class="gc-tone-form" data-tone="active-panel" hidden>
       <strong data-tone="active"></strong>
       <button type="button" data-tone="unload">Przywróć Studio Crunch</button>
     </div>
+    <h3 class="text-xs font-bold text-white">Pobrane brzmienia</h3>
+    <p class="text-xs text-zinc-400" data-tone="empty">Brak pobranych modeli.</p>
+    <ul class="space-y-2 text-xs" data-tone="downloaded"></ul>
     <ul class="space-y-2 text-xs" data-tone="models"></ul>
     <ul class="space-y-2 text-xs" data-tone="results"></ul>`;
   const tone = name => tonePanel.querySelector('[data-tone="' + name + '"]');
@@ -283,6 +289,11 @@
     tone(form).addEventListener('submit', event => {
       event.preventDefault();
       const input = tone(form).querySelector('input');
+      if (form === 'connect' && input.required && !input.value.trim()) {
+        tone('client').open = true;
+        input.focus();
+        return;
+      }
       send(command, input.value);
       if (form === 'connect') input.value = '';
     });
@@ -290,6 +301,8 @@
   for (const [button, command] of [['copy', 'toneCopyCode'], ['open', 'toneActivate'], ['disconnect', 'toneDisconnect']])
     tone(button).addEventListener('click', () => send(command));
   tone('unload').addEventListener('click', () => send('toneUnload'));
+  tone('connect').noValidate = true;
+  let toneConfigured;
   backend.addEventListener('toneState', state => {
     if (activeModel !== state.active || modelHasCab !== Boolean(state.activeCab)) {
       activeModel = state.active;
@@ -297,29 +310,46 @@
       showEditor();
     }
     tone('connect').hidden = state.connected || state.pending;
+    if (toneConfigured !== state.configured) {
+      toneConfigured = state.configured;
+      tone('client').open = !toneConfigured;
+      tone('client').querySelector('input').required = !toneConfigured;
+    }
     tone('activate').hidden = !state.code;
-    tone('session').hidden = !state.connected && !state.pending && !state.busy;
+    tone('session').hidden = !state.canDisconnect;
+    tone('disconnect').disabled = state.busy;
     tone('search').hidden = !state.connected;
     tone('code').textContent = state.code;
     tone('status').textContent = state.status;
     tone('connect').querySelector('button').disabled = state.busy;
     tone('search').querySelector('button').disabled = state.busy;
     tone('active-panel').hidden = !state.active;
+    tone('unload').disabled = state.busy;
     tone('active').textContent = 'W torze: ' + state.active;
-    const row = (title, label, command, value) => {
+    const row = (title, value, actions) => {
       const entry = document.createElement('li');
       entry.className = 'gc-tone-form';
-      const button = document.createElement('button');
-      button.textContent = title + ' · ' + label;
-      button.disabled = state.busy;
-      button.addEventListener('click', () => send(command, value));
-      entry.append(button);
+      const name = document.createElement('span');
+      name.textContent = title;
+      entry.append(name);
+      for (const [label, command] of actions) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.setAttribute('aria-label', label + ' — ' + title);
+        button.disabled = state.busy && command !== 'toneLibraryLoad';
+        button.addEventListener('click', () => send(command, value));
+        entry.append(button);
+      }
       return entry;
     };
-    tone('results').replaceChildren(...state.results.map(item =>
-      row(item.title, 'Pokaż modele', 'toneModels', item.id)));
-    tone('models').replaceChildren(...state.models.map((title, index) =>
-      row(title, 'Wczytaj do toru', 'toneLoad', index)));
+    const downloaded = state.downloaded || [];
+    tone('empty').hidden = downloaded.length > 0;
+    tone('downloaded').replaceChildren(...downloaded.map(item =>
+      row(item.name + ' · ' + item.rate + ' Hz', item.id, [['Dodaj do toru', 'toneLibraryLoad']])));
+    tone('results').replaceChildren(...(state.connected ? state.results : []).map(item =>
+      row(item.title, item.id, [['Pokaż modele', 'toneModels']])));
+    tone('models').replaceChildren(...(state.connected ? state.models : []).map((title, index) =>
+      row(title, index, [['Pobierz', 'toneDownload'], ['Wczytaj do toru', 'toneLoad']])));
   });
 
   const micBindings = [];

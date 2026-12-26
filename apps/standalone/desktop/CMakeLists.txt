@@ -65,7 +65,7 @@ if(WIN32)
         "${gc_nam_SOURCE_DIR}" "${gc_nam_SOURCE_DIR}/Dependencies/nlohmann"
         "${gc_eigen_SOURCE_DIR}")
     target_compile_definitions(gc_nam_runtime PUBLIC NAM_SAMPLE_FLOAT PRIVATE NOMINMAX NAM_ENABLE_A2_FAST)
-    target_link_libraries(gitarowe_cukierki PRIVATE gc_nam_runtime)
+    target_link_libraries(gitarowe_cukierki PRIVATE gc_nam_runtime advapi32)
 
     juce_add_binary_data(gc_studio_assets
         NAMESPACE StudioAssets

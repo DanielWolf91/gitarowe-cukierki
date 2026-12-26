@@ -7,11 +7,12 @@
 #include <cstddef>
 #include <numbers>
 #include <optional>
+#include <utility>
 
 namespace gc::desktop {
 
 struct TunerFrame {
-    std::array<float, 1536> samples{};
+    std::array<float, 3072> samples{};
     double sampleRate{};
 };
 
@@ -41,19 +42,22 @@ public:
             resetInput();
             return;
         }
-        if (ready_.load(std::memory_order_acquire)) return;
         for (std::size_t i = 0; i < count; ++i) {
             const auto sample = samples ? samples[i] : 0.0f;
             sum_ += std::isfinite(sample) ? std::clamp(sample, -1.0f, 1.0f) : 0.0f;
             if (++group_ != decimation_) continue;
-            frame_.samples[position_++] = sum_ / static_cast<float>(decimation_);
+            history_[position_] = sum_ / static_cast<float>(decimation_);
+            position_ = (position_ + 1) % history_.size();
             group_ = 0;
             sum_ = 0.0f;
-            if (position_ == frame_.samples.size()) {
+            if (--untilFrame_ == 0) {
+                untilFrame_ = history_.size() / 4;
+                if (ready_.load(std::memory_order_acquire)) continue;
+                const auto tail = history_.size() - position_;
+                std::copy_n(history_.begin() + position_, tail, frame_.samples.begin());
+                std::copy_n(history_.begin(), position_, frame_.samples.begin() + tail);
                 frame_.sampleRate = rate_;
-                position_ = 0;
                 ready_.store(true, std::memory_order_release);
-                break;
             }
         }
     }
@@ -68,13 +72,15 @@ public:
 private:
     void resetInput() noexcept {
         position_ = 0;
+        untilFrame_ = history_.size();
         group_ = 0;
         sum_ = 0.0f;
     }
     TunerFrame frame_;
+    std::array<float, TunerFrame{}.samples.size()> history_{};
     std::atomic<bool> enabled_{false}, ready_{false};
     double rate_{12000};
-    std::size_t position_{};
+    std::size_t position_{}, untilFrame_{history_.size()};
     int decimation_{4}, group_{};
     float sum_{};
 };
@@ -83,7 +89,7 @@ inline std::optional<TunerPitch> detectPitch(const TunerFrame& frame) noexcept {
     if (frame.sampleRate <= 0.0) return {};
     constexpr auto window = TunerFrame{}.samples.size() / 2;
     const auto minimum = std::max(2, static_cast<int>(frame.sampleRate / 1200.0));
-    const auto maximum = std::min(static_cast<int>(window - 2), static_cast<int>(frame.sampleRate / 27.0));
+    const auto maximum = std::min(static_cast<int>(window - 2), static_cast<int>(frame.sampleRate / 23.0));
     double mean = 0.0, sumSquares = 0.0;
     for (const auto sample : frame.samples) {
         mean += sample;
@@ -91,10 +97,11 @@ inline std::optional<TunerPitch> detectPitch(const TunerFrame& frame) noexcept {
     }
     const auto length = static_cast<double>(frame.samples.size());
     const auto variance = sumSquares / length - (mean / length) * (mean / length);
-    if (variance < 1e-6) return {};
+    if (variance < 1e-8) return {};
 
     // YIN: search for the first reliable minimum of the normalized difference.
     std::array<double, window> difference{};
+    std::array<double, window> squaredError{};
     double running = 0.0;
     difference[0] = 1.0;
     for (int lag = 1; lag <= maximum + 1; ++lag) {
@@ -104,21 +111,76 @@ inline std::optional<TunerPitch> detectPitch(const TunerFrame& frame) noexcept {
             sum += static_cast<double>(delta) * delta;
         }
         running += sum;
+        squaredError[static_cast<std::size_t>(lag)] = sum;
         difference[static_cast<std::size_t>(lag)] = running > 0.0 ? sum * lag / running : 1.0;
     }
-    for (int lag = minimum; lag <= maximum; ++lag) {
-        const auto i = static_cast<std::size_t>(lag);
-        if (difference[i] >= 0.16 || difference[i] >= difference[i + 1]) continue;
-        if (difference[i] > difference[i - 1]) continue;
-        const auto curvature = difference[i - 1] + difference[i + 1] - 2.0 * difference[i];
-        const auto shift = curvature > 1e-12
-            ? std::clamp(0.5 * (difference[i - 1] - difference[i + 1]) / curvature, -0.5, 0.5) : 0.0;
-        const auto hz = frame.sampleRate / (lag + shift);
-        const auto midi = 69.0 + 12.0 * std::log2(hz / 440.0);
-        const auto note = static_cast<int>(std::lround(midi));
-        return TunerPitch{hz, 100.0 * (midi - note), note};
+    int period = minimum;
+    for (; period <= maximum; ++period) {
+        if (difference[period] < 0.16 && difference[period] < difference[period + 1]
+            && difference[period] <= difference[period - 1]) break;
     }
-    return {};
+    if (period > maximum) return {};
+
+    const auto refine = [&](int lag) {
+        const auto left = squaredError[lag - 1], centre = squaredError[lag], right = squaredError[lag + 1];
+        const auto curvature = left + right - 2.0 * centre;
+        if (lag > 70 || centre == 0.0) {
+            const auto shift = curvature > 0.0 ? std::clamp(0.5 * (left - right) / curvature, -0.5, 0.5) : 0.0;
+            return std::pair{lag + shift, difference[lag]};
+        }
+
+        // Integer lags are too coarse for high notes. Measure the error at
+        // fractional lags using a six-sample interpolation of the waveform.
+        const auto errorAt = [&](double offset) {
+            const auto shift = static_cast<int>(std::floor(offset));
+            const auto fraction = offset - shift;
+            std::array<double, 6> weights{};
+            for (int j = 0; j < 6; ++j) {
+                weights[j] = 1.0;
+                for (int k = 0; k < 6; ++k)
+                    if (k != j) weights[j] *= (fraction + 2.0 - k) / (j - k);
+            }
+            double sum = 0.0;
+            for (std::size_t i = 0; i < window; ++i) {
+                double interpolated = 0.0;
+                for (int tap = 0; tap < 6; ++tap)
+                    interpolated += weights[tap] * frame.samples[i + lag + shift + tap - 2];
+                const auto delta = frame.samples[i] - interpolated;
+                sum += delta * delta;
+            }
+            return sum;
+        };
+        double low = -0.85, high = 0.85;
+        for (int step = 0; step < 15; ++step) {
+            const auto a = (2.0 * low + high) / 3.0, b = (low + 2.0 * high) / 3.0;
+            if (errorAt(a) < errorAt(b)) high = b;
+            else low = a;
+        }
+        const auto offset = (low + high) / 2.0;
+        return std::pair{lag + offset, errorAt(offset) * difference[lag] / centre};
+    };
+
+    // A strong second or third harmonic can produce an early minimum.
+    // Compare fractional-lag errors so an integer lag cannot decide an octave.
+    const int first = period;
+    auto [precisePeriod, score] = refine(first);
+    const auto firstPeriod = precisePeriod;
+    for (int multiple = 2; multiple <= 3 && score > 0.018; ++multiple) {
+        const auto target = static_cast<int>(std::lround(firstPeriod * multiple));
+        const auto tolerance = std::max(multiple, target / 30);
+        for (int lag = target - tolerance; lag <= std::min(target + tolerance, maximum); ++lag) {
+            if (difference[lag] >= difference[lag + 1] || difference[lag] > difference[lag - 1]) continue;
+            const auto [candidate, candidateScore] = refine(lag);
+            if (candidateScore + 0.018 >= score || candidateScore >= 0.30 * score) continue;
+            precisePeriod = candidate;
+            score = candidateScore;
+        }
+    }
+
+    const auto hz = frame.sampleRate / precisePeriod;
+    const auto midi = 69.0 + 12.0 * std::log2(hz / 440.0);
+    const auto note = static_cast<int>(std::lround(midi));
+    return TunerPitch{hz, 100.0 * (midi - note), note};
 }
 
 class Metronome {

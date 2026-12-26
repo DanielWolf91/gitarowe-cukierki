@@ -458,21 +458,32 @@ private:
         } else if (command == "presetLoad" && value.isString()) {
             loadPreset(value.toString());
         } else if (command == "toneConnect" && value.isString()) {
+            toneResumePending_ = false;
             tone3000_.connect(value.toString());
+            if (const auto key = tone3000_.publicClientId(); key.isNotEmpty()) {
+                properties_.setValue("tone3000ClientId", key);
+                properties_.saveIfNeeded();
+            }
         } else if (command == "toneDisconnect") {
+            toneResumePending_ = false;
             tone3000_.disconnect();
         } else if (command == "toneActivate" && tone3000_.hasUserCode()) {
-            juce::URL{Tone3000Access::activationUrl}.launchInDefaultBrowser();
+            tone3000_.activationLink().launchInDefaultBrowser();
         } else if (command == "toneCopyCode" && tone3000_.hasUserCode()) {
             juce::SystemClipboard::copyTextToClipboard(tone3000_.userCode());
         } else if (command == "toneSearch" && value.isString()) {
             tone3000_.search(value.toString());
         } else if (command == "toneModels" && value.isInt()) {
             tone3000_.listModels(static_cast<int>(value));
+        } else if (command == "toneDownload" && value.isInt()) {
+            tone3000_.download(static_cast<int>(value));
+        } else if (command == "toneLibraryLoad" && value.isString()) {
+            const auto id = value.toString();
+            if (LocalToneLibrary::valid(id)) queuedLibraryId_ = id;
         } else if (command == "toneLoad" && value.isInt() && !presetPending_.isObject() && !localLoading_) {
             auto* device = devices_.getCurrentAudioDevice();
             tone3000_.loadModel(static_cast<int>(value), device ? device->getCurrentSampleRate() : 0.0);
-        } else if (command == "toneUnload" && !localLoading_) {
+        } else if (command == "toneUnload" && !localLoading_ && !tone3000_.isBusy()) {
             presetPending_ = juce::var{};
             installNam({}, false);
         } else if (command == "cabMic") {
@@ -498,6 +509,11 @@ private:
                                      {*position, *distance, *level, *pan,
                                       static_cast<bool>(enabled), static_cast<bool>(inverted)});
         } else if (command == "ready") {
+            if (!studioReady_) {
+                tone3000_.configure(properties_.getValue("tone3000ClientId",
+                    juce::SystemStats::getEnvironmentVariable("GC_TONE3000_CLIENT_ID", {})));
+                toneResumePending_ = true;
+            }
             studioReady_ = true;
             tone3000_.requestUpdate();
             const auto last = properties_.getValue("lastStudioPreset");
@@ -684,13 +700,20 @@ private:
             TunerFrame frame;
             const auto now = juce::Time::getMillisecondCounter();
             if (callback_.rig.tuner.take(frame)) {
-                tunerPitch_ = detectPitch(frame);
+                auto pitch = detectPitch(frame);
+                if (pitch && tunerPitch_ && pitch->note == tunerPitch_->note
+                    && std::abs(pitch->cents - tunerPitch_->cents) < 10.0) {
+                    pitch->cents = 0.70 * pitch->cents + 0.30 * tunerPitch_->cents;
+                    pitch->frequency = 440.0 * std::exp2((pitch->note - 69 + pitch->cents / 100.0) / 12.0);
+                }
+                tunerPitch_ = pitch;
                 lastTunerFrame_ = now;
             } else if (now - lastTunerFrame_ > 350) {
                 tunerPitch_.reset();
             }
         }
         tone3000_.tick();
+        if (tone3000_.takeActivationRequest()) tone3000_.activationLink().launchInDefaultBrowser();
         auto* device = devices_.getCurrentAudioDevice();
         if (presetPending_.isObject() && !tone3000_.isBusy()) {
             const double rate = static_cast<double>(presetPending_.getProperty("rate", 0.0));
@@ -719,6 +742,17 @@ private:
         }
         const bool finishedLocal = localLoading_ && !tone3000_.isBusy();
         if (finishedLocal) localLoading_ = false;
+        if (queuedLibraryId_.isNotEmpty() && !tone3000_.isBusy()) {
+            if (!initialised_) openAudio();
+            auto* audio = devices_.getCurrentAudioDevice();
+            if (tone3000_.loadDownloaded(std::exchange(queuedLibraryId_, juce::String{}),
+                                         audio ? audio->getCurrentSampleRate() : 0.0))
+                presetPending_ = juce::var{};
+        }
+        if (toneResumePending_ && !tone3000_.isBusy()) {
+            toneResumePending_ = false;
+            tone3000_.resume();
+        }
         if (studio_ != nullptr && studioReady_ && !showingSettings_) {
             if (const auto update = tone3000_.takeUpdate()) {
                 studio_->emitEventIfBrowserIsVisible("toneState", *update);
@@ -746,15 +780,15 @@ private:
     bool showingSettings_{false};
     bool initialised_{false};
 #if JUCE_WINDOWS
-    Tone3000Access tone3000_;
+    Tone3000Access tone3000_{properties_.getFile().getSiblingFile("PobraneBrzmienia")};
     StudioPresets presets_{properties_.getFile().getSiblingFile("Presets")};
-    juce::String presetId_, activeModelId_, pendingModelId_;
+    juce::String presetId_, activeModelId_, pendingModelId_, queuedLibraryId_;
     juce::var presetPending_;
     double lastPresetRate_{-1.0};
     bool activeIncludesCab_{false}, localLoading_{false};
     std::unique_ptr<NamAmp> activeNam_;
     std::unique_ptr<StudioView> studio_;
-    bool studioReady_{false};
+    bool studioReady_{false}, toneResumePending_{false};
     bool ampPlaying_{true};
     bool tunerOpen_{false};
     std::optional<TunerPitch> tunerPitch_;

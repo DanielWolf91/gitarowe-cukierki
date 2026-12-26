@@ -231,6 +231,9 @@ bool checkPracticeTools() {
     gc::desktop::TunerFrame frame;
     bool ok = true;
     for (const auto& [hz, midi] : {std::pair{82.4069, 40}, std::pair{30.8677, 23}, std::pair{445.0, 69}}) {
+        rig.tuner.enable(false);
+        rig.tuner.capture(nullptr, 1);
+        rig.tuner.enable(true);
         std::optional<gc::desktop::TunerPitch> pitch;
         std::size_t sampleIndex = 0;
         for (int pass = 0; pass < 3 && !pitch; ++pass) {
@@ -241,10 +244,31 @@ bool checkPracticeTools() {
             audio.render(rig, audio.input.data());
             if (rig.tuner.take(frame)) pitch = gc::desktop::detectPitch(frame);
         }
-        ok &= check(pitch && pitch->note == midi && std::abs(pitch->frequency - hz) < hz * 0.003,
+        ok &= check(pitch && pitch->note == midi && std::abs(1200.0 * std::log2(pitch->frequency / hz)) < 0.5,
                     "Tuner should identify guitar E2, bass B0 and sharp A4 from muted DI.");
         ok &= check(isSilent(audio.left), "Tuner should work with monitoring off.");
     }
+    // Test a quiet signal with DC offset and a second harmonic louder than the fundamental.
+    for (const double sampleRate : {12000.0, 14700.0, 16000.0}) {
+        frame.sampleRate = sampleRate;
+        for (const double hz : {24.5, 82.4, 329.63, 1172.0}) {
+            for (std::size_t i = 0; i < frame.samples.size(); ++i) {
+                const double angle = 2.0 * std::numbers::pi * hz * static_cast<double>(i) / sampleRate;
+                frame.samples[i] = static_cast<float>(0.01 + 0.00010 * std::sin(angle) + 0.00038 * std::sin(2.0 * angle));
+            }
+            const auto pitch = gc::desktop::detectPitch(frame);
+            const auto accurate = pitch && std::abs(1200.0 * std::log2(pitch->frequency / hz)) < 1.0;
+            if (!accurate) std::cerr << "Expected " << hz << " Hz at " << sampleRate
+                                     << " Hz, got " << (pitch ? pitch->frequency : 0.0) << " Hz\n";
+            ok &= check(accurate, "Tuner should identify quiet notes with strong harmonics within one cent.");
+        }
+    }
+    std::uint32_t noise = 42;
+    for (auto& sample : frame.samples) {
+        noise = noise * 1664525u + 1013904223u;
+        sample = static_cast<float>(static_cast<double>(noise) / 4294967296.0 - 0.5) * 0.001f;
+    }
+    ok &= check(!gc::desktop::detectPitch(frame), "Broadband background noise should not report a note.");
     frame.samples.fill(0.0f);
     ok &= check(!gc::desktop::detectPitch(frame), "Silence should not report a note.");
 
