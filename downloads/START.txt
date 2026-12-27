@@ -3,6 +3,8 @@ GITAROWE CUKIERKI — WERSJA TESTOWA WINDOWS x64
 1. Pobierz Gitarowe-Cukierki-Windows-x64.exe na komputer z Windows 10 lub 11 (64-bit).
 2. Uruchom pobrany EXE.
 3. Otwórz "Ustawienia audio" i wybierz interfejs, wejście instrumentu oraz wyjście słuchawkowe.
+   Użyj przycisku "Test", aby sprawdzić wybrane wyjście. Zagraj na instrumencie
+   i zobacz, czy odczyt "Wejście DI" reaguje.
 4. Wróć do presetu i kliknij "Włącz odsłuch". Zacznij od niskiej głośności.
 5. Otwórz widok kolumny, wyłącz Bypass i zagraj. Wyłącz na chwilę MIC B.
    Przeciągnij MIC A albo przesuń Position z 0 do 1. Krawędź brzmi ciemniej.

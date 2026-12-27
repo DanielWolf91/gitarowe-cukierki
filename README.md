@@ -29,7 +29,7 @@ Makieta służy do akceptacji układu przed wdrożeniem w aplikacji Windows.
 
 Aktualna wersja testowa to [EXE dla Windows x64](downloads/Gitarowe-Cukierki-Windows-x64.exe).
 Uruchom pobrany plik bez instalatora. Główny widok wymaga WebView2 Runtime.
-Plik zbudowano z commita `171a6b8`. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
+Plik zbudowano z commita `b8ecf01`. Zawiera nową ikonę, tuner z kalibracją A4 i panel diagnostyki audio. Plik testowy jest bez podpisu Authenticode. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
 
 Główny ekran Windows ładuje `docs/ui-mockup.html` z zasobów aplikacji przez
 Microsoft Edge WebView2 Runtime. Połączenie internetowe do wyświetlenia makiety
@@ -91,7 +91,7 @@ Zaktualizowany tuner odczytuje słabszy sygnał DI i analizuje
 dłuższe, nakładające się okna, aby dokładniej rozpoznawać niskie nuty oraz
 struny z silnymi harmonicznymi.
 
-Kod po wydaniu EXE z commita `171a6b8` rozszerza tuner o skalę ±50 ct,
+Aktualny EXE rozszerza tuner o skalę ±50 ct,
 przełączanie odczytu Hz i centów, wyciszenie gitary na czas strojenia
 i zapisywaną kalibrację A4 w zakresie 400–480 Hz. Po zamknięciu tunera wraca
 dotychczasowe ustawienie odsłuchu.
@@ -145,7 +145,7 @@ W **Ustawieniach audio** wybierz **Windows Audio** (WASAPI), wejście interfejsu
 słuchawkowe. Jeśli wejście jest niedostępne, sprawdź dostęp aplikacji klasycznych do
 mikrofonu w ustawieniach prywatności systemu Windows.
 
-Nowy panel w kodzie pozwala wybrać wejście instrumentu, kanały wyjściowe
+Nowy panel pozwala wybrać wejście instrumentu, kanały wyjściowe
 i wejścia MIDI. **Test** wysyła ton bezpośrednio na wybrane wyjścia.
 Odczyt **Wejście DI** pokazuje, czy sygnał dociera z instrumentu. Bufor podaje
 rozmiar w próbkach i czas w milisekundach. **Uruchom ponownie** ponownie otwiera
