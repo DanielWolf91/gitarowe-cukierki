@@ -27,5 +27,5 @@ Przed podjęciem prac w danym obszarze **zawsze wczytaj odpowiedni skill** z `.a
 4. **Bezpieczeństwo Kluczy i Prawa Autorskie**:
    - W integracji z TONE3000 używaj wyłącznie klucza publicznego (`Publishable Key` + OAuth 2.0 PKCE / Device Flow). Nigdy nie zapisuj `t3k_cs_...` w repozytorium.
    - Nie używaj zastrzeżonych znaków towarowych innych producentów sprzętu w nazwach własnych modułów.
-5. **Weryfikacja Testami**: Każda zmiana w silniku DSP lub logice modułów musi przechodzić kompilację CMake i testy `ctest`.
+5. **Weryfikacja Testami**: Do odwołania przez użytkownika uruchamiaj wyłącznie krótkie smoke testy dotyczące bieżącej zmiany. Sprawdzaj podstawowe uruchomienie i główną ścieżkę użycia. Rozszerzenie testów wymaga nowej decyzji użytkownika. Ta zasada ma pierwszeństwo przed szerszym zakresem testów opisanym w skillach projektu.
 6. **Kompilacja aplikacji i paczki**: Wymagana jest uprzednia zgoda użytkownika na kompilację aplikacji lub przygotowanie paczki ZIP. Do weryfikacji zmian można kompilować samodzielne cele testowe bez budowania aplikacji.
