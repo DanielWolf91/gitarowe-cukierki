@@ -26,7 +26,9 @@ endif()
 
 juce_add_gui_app(gitarowe_cukierki
     PRODUCT_NAME "Gitarowe Cukierki"
+    COMPANY_NAME "Gitarowe Cukierki"
     BUNDLE_ID pl.gitarowecukierki.desktop
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/app-icon.png"
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Gitarowe Cukierki uses the audio input you select for live guitar monitoring."
     NEEDS_CURL FALSE
