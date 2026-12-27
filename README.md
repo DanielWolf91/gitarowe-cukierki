@@ -22,7 +22,7 @@ Nowoczesna, wieloplatformowa aplikacja gitarowo-basowa (**Desktop Standalone + H
 
 ## Pierwsza wersja desktopowa
 
-Propozycję uproszczonego ekranu ze stałym torem u dołu można obejrzeć jako
+Propozycję uproszczonego ekranu z gałkami na wzmacniaczu i stałym torem u dołu można obejrzeć jako
 [podgląd](docs/assets/gc_simple_studio_preview.jpg) lub otworzyć
 [interaktywną makietę HTML](docs/studio-simple-mockup.html) z lokalnej kopii repozytorium.
 Makieta służy do akceptacji układu przed wdrożeniem w aplikacji Windows.

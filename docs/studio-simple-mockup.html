@@ -43,6 +43,42 @@
       display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
       border-radius: 13px; overflow: hidden; border: 1px solid var(--line); background: var(--panel);
     }
+    .stage[hidden], .amp-shell[hidden] { display: none; }
+    .amp-shell {
+      display: grid; grid-template-rows: auto auto; overflow: hidden;
+      width: min(1200px, 100%); margin-inline: auto;
+      border: 4px solid #392e25; border-radius: 16px; background: #191613;
+      box-shadow: 0 15px 32px #0005, inset 0 0 0 1px #8f6c4a;
+    }
+    .amp-photo { position: relative; overflow: hidden; aspect-ratio: 2.6 / 1; background: #181714; }
+    .amp-photo-layer { position: absolute; width: 100%; transform: translateY(-8%); }
+    .amp-photo img { display: block; width: 100%; height: auto; }
+    .amp-face {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      padding: 10px clamp(15px, 3vw, 35px);
+      border-top: 1px solid #70604c;
+      background: #2c2622;
+    }
+    .amp-face h1 { font: 500 clamp(20px, 2.2vw, 31px)/1.08 Georgia, serif; margin: 0; }
+    .amp-face button { background: #2a2520; }
+    .amp-readings { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; }
+    .amp-readings div { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .amp-readings dt { color: var(--muted); }
+    .amp-readings dd { margin: 0; }
+    .amp-control { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; }
+    .dial {
+      position: absolute; inset: 0; border-radius: 50%;
+      background-image: url("assets/gc_amp_head.jpg");
+      transform: rotate(var(--angle, 0deg));
+    }
+    .amp-control:hover .dial, .amp-control:focus-within .dial {
+      outline: 2px solid var(--accent); outline-offset: 3px;
+    }
+    .amp-control input {
+      position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+      width: max(100%, 44px); height: max(100%, 44px); margin: 0;
+      opacity: 0; cursor: ns-resize; touch-action: none;
+    }
     .stage figure { position: relative; margin: 0; min-height: clamp(355px, 33vw, 474px); background: #191914; }
     .stage img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
     .stage figcaption {
@@ -51,7 +87,6 @@
     }
     .inspector { display: flex; flex-direction: column; padding: 24px; border-left: 1px solid var(--line); }
     .inspector h1 { font-family: Georgia, serif; font-size: clamp(28px, 3vw, 43px); font-weight: 500; line-height: 1.06; margin: 0 0 22px; }
-    .inspector .actions { margin-top: auto; padding-top: 16px; }
     .field { display: grid; gap: 7px; margin: 0 0 17px; }
     .range-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     output { color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -90,6 +125,10 @@
       .inspector { border-left: 0; border-top: 1px solid var(--line); }
       header { gap: 10px; }
     }
+    @media (max-width: 575px) {
+      .amp-face { flex-wrap: wrap; gap: 10px; }
+      .amp-face button { padding: 7px; font-size: 13px; }
+    }
   </style>
 </head>
 <body>
@@ -107,7 +146,23 @@
   </header>
 
   <main>
-    <section class="stage" aria-label="Edytor wybranego bloku">
+    <section class="amp-shell" id="amp-shell" aria-label="Panel wzmacniacza">
+      <div class="amp-photo">
+        <div class="amp-photo-layer" id="amp-photo-layer">
+          <img src="assets/gc_amp_head.jpg" width="1344" height="756" alt="Drewniany wzmacniacz z gałkami na srebrnym panelu">
+        </div>
+      </div>
+      <div class="amp-face">
+        <h1>Studio Crunch</h1>
+        <dl class="amp-readings">
+          <div><dt>Gain</dt><dd><output id="gain-reading" for="gain-knob" aria-live="off"></output></dd></div>
+          <div><dt>Master</dt><dd><output id="master-reading" for="master-knob" aria-live="off"></output></dd></div>
+        </dl>
+        <button id="library">Biblioteka brzmień</button>
+      </div>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Edytor wybranego bloku" hidden>
       <figure>
         <img id="stage-photo" src="assets/gc_amp_head.jpg" alt="Drewniany wzmacniacz z podświetlonymi lampami">
         <figcaption id="stage-label">Wzmacniacz</figcaption>
@@ -115,17 +170,17 @@
       <div class="inspector">
         <h1 id="block-title">Studio Crunch</h1>
         <div id="fields"></div>
-        <div class="actions">
-          <button id="earlier" aria-label="Przesuń wybrany blok w lewo">←</button>
-          <button id="later" aria-label="Przesuń wybrany blok w prawo">→</button>
-        </div>
       </div>
     </section>
 
     <section class="signal" aria-labelledby="signal-title">
       <header>
         <h2 id="signal-title">Tor sygnałowy</h2>
-        <button id="add-effect">Dodaj efekt</button>
+        <div class="actions">
+          <button id="earlier" aria-label="Przesuń wybrany blok w lewo">←</button>
+          <button id="later" aria-label="Przesuń wybrany blok w prawo">→</button>
+          <button id="add-effect">Dodaj efekt</button>
+        </div>
       </header>
       <div class="rail" id="rail"></div>
     </section>
@@ -154,7 +209,7 @@
     const defaults = {
       gate: { name: 'Bramka', enabled: true, controls: [['Próg', -90, -20, -55, ' dB']] },
       drive: { name: 'Overdrive', enabled: true, controls: [['Drive', 0, 100, 45, '%'], ['Poziom', 0, 100, 70, '%']] },
-      amp: { name: 'Wzmacniacz', enabled: true, controls: [['Drive', 0, 30, 14, ' dB'], ['Wyjście', -60, 0, -18, ' dB']] },
+      amp: { name: 'Wzmacniacz', enabled: true, controls: [['Gain', 0, 30, 14, ' dB'], ['Master', -60, 0, -18, ' dB']] },
       cab: { name: 'Kolumna', enabled: true, controls: [['Pozycja mikrofonu A', 0, 100, 30, '%'], ['Pozycja mikrofonu B', 0, 100, 66, '%']] },
       delay: { name: 'Delay', enabled: false, types: ['Digital', 'Tape', 'Ping-Pong'], controls: [['Czas', 40, 1000, 350, ' ms'], ['Poziom echa', 0, 100, 25, '%']] },
       reverb: { name: 'Reverb', enabled: false, types: ['Room', 'Plate', 'Hall'], controls: [['Poziom', 0, 100, 20, '%']] }
@@ -197,6 +252,57 @@
       return label;
     }
 
+    function dial(control, x, y) {
+      const [name, min, max, value, unit] = control;
+      const id = name.toLowerCase();
+      const input = Object.assign(document.createElement('input'), { id: id + '-knob', type: 'range', min, max, value });
+      input.setAttribute('aria-label', name);
+      const label = Object.assign(document.createElement('label'), { className: 'amp-control' });
+      const cap = Object.assign(document.createElement('span'), { className: 'dial' });
+      const reading = $(id + '-reading');
+      label.append(cap, input);
+
+      // Align both the hit area and the rotating crop with the original amp photo.
+      const photoWidth = 1344;
+      const photoHeight = 756;
+      const diameter = 46;
+      label.style.left = 100 * x / photoWidth + '%';
+      label.style.top = 100 * y / photoHeight + '%';
+      label.style.width = 100 * diameter / photoWidth + '%';
+      cap.style.backgroundSize = 100 * photoWidth / diameter + '% auto';
+      cap.style.backgroundPosition =
+        `${100 * (x - diameter / 2) / (photoWidth - diameter)}% ${100 * (y - diameter / 2) / (photoHeight - diameter)}%`;
+
+      function update() {
+        control[3] = input.valueAsNumber;
+        const angle = 270 * (control[3] - value) / (max - min);
+        cap.style.setProperty('--angle', angle + 'deg');
+        reading.value = control[3] + unit;
+        input.setAttribute('aria-valuetext', reading.value);
+      }
+
+      let drag;
+      input.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault();
+        input.focus();
+        input.setPointerCapture(event.pointerId);
+        drag = { id: event.pointerId, y: event.clientY, value: input.valueAsNumber };
+      });
+      input.addEventListener('pointermove', event => {
+        if (drag?.id !== event.pointerId) return;
+        const change = Math.round((drag.y - event.clientY) * (max - min) / 120);
+        input.value = Math.max(min, Math.min(max, drag.value + change));
+        update();
+      });
+      input.addEventListener('lostpointercapture', event => {
+        if (drag?.id === event.pointerId) drag = undefined;
+      });
+      input.addEventListener('input', update);
+      update();
+      return label;
+    }
+
     function open(title, children) {
       $('dialog-title').textContent = title;
       $('dialog-body').replaceChildren(...children);
@@ -211,22 +317,13 @@
 
     function render() {
       const current = blocks[selected];
-      $('block-title').textContent = selected === 'amp' ? 'Studio Crunch' : current.name;
+      $('amp-shell').hidden = selected !== 'amp';
+      $('stage').hidden = selected === 'amp';
+      $('block-title').textContent = current.name;
       $('stage-label').textContent = selected === 'cab' ? 'Kolumna 2×12' : 'Studio Crunch · wzmacniacz';
       $('stage-photo').src = selected === 'cab' ? 'assets/gc_speaker_cab.jpg' : 'assets/gc_amp_head.jpg';
       $('stage-photo').alt = selected === 'cab' ? 'Drewniana kolumna gitarowa' : 'Drewniany wzmacniacz z podświetlonymi lampami';
-      const fields = current.controls.map(slider);
-      if (selected === 'amp') {
-        fields.unshift(button('Biblioteka brzmień', () => {
-          open('Biblioteka brzmień', [
-            message('Tu wybierzesz pobrane modele NAM i przejdziesz do katalogu TONE3000.'),
-            button('Wybierz Studio Crunch', () => {
-              $('dialog').close();
-            })
-          ]);
-        }));
-        fields[0].className = 'field';
-      }
+      const fields = selected === 'amp' ? [] : current.controls.map(slider);
       if (current.types) {
         const type = document.createElement('select');
         for (const name of current.types) type.add(new Option(name));
@@ -274,6 +371,12 @@
 
     $('earlier').onclick = () => move(-1);
     $('later').onclick = () => move(1);
+    const [gain, master] = blocks.amp.controls;
+    $('amp-photo-layer').append(dial(gain, 381, 505), dial(master, 859, 505));
+    $('library').onclick = () => open('Biblioteka brzmień', [
+      message('Tu wybierzesz pobrane modele NAM i przejdziesz do katalogu TONE3000.'),
+      button('Wybierz Studio Crunch', () => $('dialog').close())
+    ]);
     $('add-effect').onclick = () => {
       const choices = Object.keys(blocks).filter(id => !order.includes(id));
       open('Dodaj efekt', choices.map(id => button(blocks[id].name, () => {
