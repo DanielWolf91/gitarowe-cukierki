@@ -1,0 +1,59 @@
+name: Windows test EXE
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/windows-test-exe.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Windows x64
+        run: cmake --preset windows-x64
+      - name: Build application
+        run: cmake --build --preset windows-x64 --target gitarowe_cukierki --parallel 2
+      - name: Smoke test launch
+        run: |
+          $exe = Resolve-Path 'build/windows-x64/apps/standalone/desktop/gitarowe_cukierki_artefacts/Release/Gitarowe Cukierki.exe'
+          $app = Start-Process -FilePath $exe -PassThru
+          try {
+            $opened = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Application exited during startup with code $($app.ExitCode)" }
+              if ($app.MainWindowHandle -ne 0) { $opened = $true; break }
+            }
+            if (-not $opened) { throw 'Application did not open a window within 30 seconds' }
+            Write-Output 'Smoke test passed: application opened a window.'
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          }
+      - name: Prepare download
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item 'build/windows-x64/apps/standalone/desktop/gitarowe_cukierki_artefacts/Release/Gitarowe Cukierki.exe' 'dist/Gitarowe-Cukierki-Windows-x64.exe'
+          Copy-Item downloads/LICENSE-*.txt dist/
+          $hash = (Get-FileHash 'dist/Gitarowe-Cukierki-Windows-x64.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Gitarowe-Cukierki-Windows-x64.exe" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gitarowe-Cukierki-Windows-x64
+          path: dist/*
+      - name: Publish test EXE
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'windows-test-${{ github.run_number }}-${{ github.run_attempt }}'
+          gh release create $tag dist/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "Gitarowe Cukierki Windows x64 test" --notes "Windows x64 test executable. Source commit ${{ github.sha }}. Basic window startup smoke test passed. Unsigned Authenticode. Physical audio interface and TONE3000 account sign-in require user testing."
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
