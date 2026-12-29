@@ -32,6 +32,12 @@ TUNER
 Przy wyciszonym odsłuchu kliknij TUNER i zagraj pojedynczą strunę.
 Sprawdź wykrywanie cichej nuty oraz odchyłkę od stroju w centach.
 
+GRAFIKI EFEKTÓW
+W zakładce Tor sygnałowy kliknij nazwę efektu Overdrive, Delay albo Reverb.
+Obracaj gałki przeciągając myszą w górę lub w dół. Możesz też użyć strzałek klawiatury.
+Działają Drive w Overdrive, Time/Feedback/Mix w Delay i Mix w Reverb.
+Przełącznik nożny na grafice włącza lub omija efekt.
+
 PRESETY I TOR SYGNAŁOWY
 Tor sygnałowy to zakładka startowa. Przeciągnij bloki za uchwyt lub użyj
 strzałek. Przełącznik bloku omija tylko ten blok. Dodaj efekt wprowadza

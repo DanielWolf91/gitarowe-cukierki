@@ -29,7 +29,7 @@ Makieta służy do akceptacji układu przed wdrożeniem w aplikacji Windows.
 
 Aktualna wersja testowa to [EXE dla Windows x64](downloads/Gitarowe-Cukierki-Windows-x64.exe).
 Uruchom pobrany plik bez instalatora. Główny widok wymaga WebView2 Runtime.
-Plik zbudowano z commita `b8ecf01`. Zawiera nową ikonę, tuner z kalibracją A4 i panel diagnostyki audio. Plik testowy jest bez podpisu Authenticode. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
+Plik zbudowano z commita `6313ede`. Zawiera grafiki Overdrive, Delay i Reverb z ruchomymi gałkami obsługiwanych parametrów oraz przełącznikami nożnymi w ustawieniach efektów. Plik testowy jest bez podpisu Authenticode. [Poprzedni ZIP z edytorem toru](downloads/gitarowe-cukierki-windows-chain-preview.zip) pozostaje dostępny.
 
 Główny ekran Windows ładuje `docs/ui-mockup.html` z zasobów aplikacji przez
 Microsoft Edge WebView2 Runtime. Połączenie internetowe do wyświetlenia makiety

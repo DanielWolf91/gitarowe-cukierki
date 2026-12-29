@@ -20,6 +20,6 @@ W edytorze toru w Windows działają gałka Drive w Overdrive, Time, Feedback i 
 
 Zasób `assets/gc_effects.png` przygotowano narzędziem graficznym na podstawie zaakceptowanego obrazu z rozmowy. Zachowuje układ trzech efektów, kolory oraz napisy. Jest to ponownie przygotowany obraz referencyjny, więc szczegóły tekstur mogą różnić się od podglądu w rozmowie.
 
-Arkusz jest osadzany w zasobach aplikacji Windows i dostępny offline. Każdy pedał jest wyświetlany z odpowiedniej jednej trzeciej arkusza. Grafiki są też widoczne w uproszczonej makiecie po wybraniu efektu. Zmiany oczekują na kolejną kompilację EXE.
+Arkusz jest osadzany w zasobach aplikacji Windows i dostępny offline. Każdy pedał jest wyświetlany z odpowiedniej jednej trzeciej arkusza. Grafiki są też widoczne w uproszczonej makiecie po wybraniu efektu. EXE w katalogu `downloads` zbudowany z commita `6313ede` zawiera te zmiany.
 
 Weryfikacja zmian pozostaje ograniczona do smoke testów zgodnie z AGENTS.md.
