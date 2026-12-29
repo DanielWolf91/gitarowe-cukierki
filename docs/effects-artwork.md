@@ -14,10 +14,12 @@ Wspólne elementy to metalowe obudowy z zaokrąglonymi rogami, trzy metalowe ga�
 
 Gałki na grafice stanowią miejsca regulacji parametrów. Przełącznik nożny włącza lub omija efekt, a dioda pokazuje jego stan. Wartości liczbowe należy pokazywać poza grafiką urządzenia, zgodnie z zaakceptowanym kierunkiem interfejsu.
 
-Nazwy kontrolek opisują zatwierdzoną grafikę. Podłączenie każdej kontrolki do istniejących parametrów DSP wymaga weryfikacji aktualnego kodu.
+W edytorze toru w Windows działają gałka Drive w Overdrive, Time, Feedback i Mix w Delay oraz Mix w Reverb. Przełącznik nożny omija dany efekt. Pozostałe gałki na obrazie są częścią grafiki i oczekują na odpowiednie parametry DSP.
 
 ## Stan plików
 
-Zatwierdzony obraz jest widoczny w rozmowie. Oryginalny plik PNG oczekuje na dodanie do repozytorium. Ten dokument zapisuje decyzję projektową, a integracja grafiki z aplikacją pozostaje do wykonania.
+Zasób `assets/gc_effects.png` przygotowano narzędziem graficznym na podstawie zaakceptowanego obrazu z rozmowy. Zachowuje układ trzech efektów, kolory oraz napisy. Jest to ponownie przygotowany obraz referencyjny, więc szczegóły tekstur mogą różnić się od podglądu w rozmowie.
+
+Arkusz jest osadzany w zasobach aplikacji Windows i dostępny offline. Każdy pedał jest wyświetlany z odpowiedniej jednej trzeciej arkusza. Grafiki są też widoczne w uproszczonej makiecie po wybraniu efektu. Zmiany oczekują na kolejną kompilację EXE.
 
 Weryfikacja zmian pozostaje ograniczona do smoke testów zgodnie z AGENTS.md.

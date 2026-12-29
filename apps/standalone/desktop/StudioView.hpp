@@ -47,6 +47,8 @@ private:
             return resource(StudioAssets::studio_css, StudioAssets::studio_cssSize, "text/css");
         if (path == "/studio-bridge.js")
             return resource(StudioAssets::studiobridge_js, StudioAssets::studiobridge_jsSize, "text/javascript");
+        if (path == "/assets/gc_effects.png")
+            return resource(StudioAssets::gc_effects_png, StudioAssets::gc_effects_pngSize, "image/png");
         if (path == "/assets/gc_speaker_cab.jpg")
             return resource(DesktopArt::gc_speaker_cab_jpg, DesktopArt::gc_speaker_cab_jpgSize, "image/jpeg");
         if (path == "/assets/gc_amp_head.jpg")

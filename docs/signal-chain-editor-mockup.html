@@ -99,6 +99,32 @@
     .effect-panel h2 { margin-bottom: 10px; }
     .effect-panel label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 8px; }
     .effect-panel [hidden] { display: none; }
+    .pedal-view {
+      position: relative; width: min(100%, 300px); aspect-ratio: 1832 / 2577;
+      margin: 12px auto 20px; overflow: hidden;
+      background-image: url("assets/gc_effects.png");
+      background-size: 300% 100%; background-repeat: no-repeat;
+    }
+    .pedal-view[data-effect="drive"] { background-position: left center; }
+    .pedal-view[data-effect="delay"] { background-position: center center; }
+    .pedal-view[data-effect="reverb"] { background-position: right center; }
+    .pedal-view.off { filter: saturate(.35) brightness(.65); }
+    .pedal-switch {
+      position: absolute; left: 36%; top: 72%; width: 28%; height: 20%;
+      border: 0; border-radius: 50%; background: transparent;
+    }
+    .pedal-switch:hover, .pedal-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+    .pedal-rotary {
+      position: absolute; top: 22.2%; width: 22%; aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+    }
+    .pedal-rotary span {
+      position: absolute; inset: 0; border-radius: 50%;
+      background-image: url("assets/gc_effects.png");
+      transform: rotate(var(--angle, 0deg));
+    }
+    .pedal-rotary:focus-within span, .pedal-rotary:hover span { outline: 2px solid var(--accent); }
+    .pedal-rotary input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; touch-action: none; cursor: ns-resize; }
     .gate-controls:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 16px; }
     .gate-controls label { justify-content: space-between; }
     .gate-controls input { flex: 1 1 80px; min-width: 70px; }
@@ -164,6 +190,9 @@
     </section>
     <section class="panel effect-panel" id="effect-settings" hidden aria-labelledby="effect-title">
       <h2 id="effect-title"></h2>
+      <div class="pedal-view" id="pedal-view" hidden>
+        <button class="pedal-switch" id="pedal-switch" type="button"></button>
+      </div>
       <label id="effect-mode-row" hidden>Charakter <select id="effect-mode" aria-label="Charakter efektu"></select></label>
       <p class="voicing" id="effect-voicing" hidden></p>
       <label id="single-effect-control"><span id="effect-param"></span> <input id="effect-value" type="range"> <output id="effect-reading"></output></label>
@@ -287,6 +316,12 @@
       byId('effect-settings').hidden = !block;
       if (!block) return;
       const effect = definitions[block.id];
+      const pedal = byId('pedal-view');
+      pedal.hidden = !['drive', 'delay', 'reverb'].includes(block.id);
+      pedal.dataset.effect = block.id;
+      pedal.classList.toggle('off', !block.on);
+      byId('pedal-switch').setAttribute('aria-label', 'Przełącz efekt ' + effect.name);
+      byId('pedal-switch').setAttribute('aria-pressed', String(block.on));
       byId('effect-title').textContent = effect.name;
       const needsGateControls = block.id === 'gate';
       byId('single-effect-control').hidden = needsGateControls;
@@ -325,6 +360,70 @@
       byId('effect-value').max = effect.max;
       byId('effect-value').value = block.value;
       byId('effect-reading').textContent = block.value + ' ' + effect.unit;
+      renderPedalControls(block);
+    }
+
+    function renderPedalControls(block) {
+      const pedal = byId('pedal-view');
+      pedal.querySelectorAll('.pedal-rotary').forEach(control => control.remove());
+      const bindings = block.id === 'delay'
+        ? [[0, byId('effect-value'), 'Czas'], [1, delayInputs.get('feedback').input, 'Feedback'],
+           [2, delayInputs.get('echo').input, 'Poziom echa']]
+        : [[block.id === 'drive' ? 0 : 2, byId('effect-value'), definitions[block.id].param]];
+      for (const [index, source, name] of bindings) {
+        const label = document.createElement('label');
+        label.className = 'pedal-rotary';
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = source.min || 0;
+        input.max = source.max;
+        input.step = source.step || 1;
+        input.value = source.value;
+        input.setAttribute('aria-label', name + ' na pedale');
+        const cap = document.createElement('span');
+        const sheetIndex = ['drive', 'delay', 'reverb'].indexOf(block.id);
+        const columnWidth = 1832 / 3;
+        const x = [148, 303, 458][index] + sheetIndex * columnWidth;
+        const y = 191, diameter = 134;
+        label.style.left = 100 * (x - sheetIndex * columnWidth) / columnWidth + '%';
+        cap.style.backgroundSize = 100 * 1832 / diameter + '% auto';
+        cap.style.backgroundPosition =
+          `${100 * (x - diameter / 2) / (1832 - diameter)}% ${100 * (y - diameter / 2) / (859 - diameter)}%`;
+        const update = () => {
+          const value = Number(input.value);
+          cap.style.setProperty('--angle', (-135 + 270 * (value - Number(input.min)) /
+            (Number(input.max) - Number(input.min))) + 'deg');
+          input.setAttribute('aria-valuetext', value + ' ' + (name === 'Czas' ? 'ms' : block.id === 'drive' ? 'dB' : '%'));
+        };
+        input.oninput = () => {
+          source.value = input.value;
+          source.dispatchEvent(new Event('input'));
+          update();
+        };
+        input.onchange = () => source.dispatchEvent(new Event('change'));
+        let drag;
+        input.onpointerdown = event => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          input.focus();
+          input.setPointerCapture(event.pointerId);
+          drag = { id: event.pointerId, y: event.clientY, value: input.valueAsNumber };
+        };
+        input.onpointermove = event => {
+          if (drag?.id !== event.pointerId) return;
+          input.value = drag.value + (drag.y - event.clientY) *
+            (Number(input.max) - Number(input.min)) / 150;
+          input.dispatchEvent(new Event('input'));
+        };
+        input.onlostpointercapture = event => {
+          if (drag?.id !== event.pointerId) return;
+          drag = undefined;
+          input.dispatchEvent(new Event('change'));
+        };
+        label.append(cap, input);
+        pedal.append(label);
+        update();
+      }
     }
 
     function change(next, message, focus) {
@@ -470,6 +569,12 @@
     };
     byId('effect-value').oninput = event => {
       byId('effect-reading').textContent = event.currentTarget.value + ' ' + definitions[inspected].unit;
+    };
+    byId('pedal-switch').onclick = () => {
+      const id = inspected;
+      change(blocks.map(block => block.id === id ? { ...block, on: !block.on } : block),
+             'Przełączono efekt.');
+      byId('pedal-switch').focus();
     };
     byId('effect-value').onchange = event => {
       const value = Number(event.currentTarget.value);

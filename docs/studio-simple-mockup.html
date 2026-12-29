@@ -81,6 +81,11 @@
     }
     .stage figure { position: relative; margin: 0; min-height: clamp(355px, 33vw, 474px); background: #191914; }
     .stage img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+    .stage figure[data-effect] { background-image: url("assets/gc_effects.png"); background-repeat: no-repeat; background-size: 300% 100%; width: min(100%, 300px); aspect-ratio: 1832 / 2577; min-height: 0; justify-self: center; }
+    .stage figure[data-effect="drive"] { background-position: left center; }
+    .stage figure[data-effect="delay"] { background-position: center center; }
+    .stage figure[data-effect="reverb"] { background-position: right center; }
+    .stage figure[data-effect] img, .stage figure[data-effect] figcaption { display: none; }
     .stage figcaption {
       position: absolute; left: 18px; bottom: 17px; padding: 5px 9px;
       border: 1px solid #6c5a48; border-radius: 4px; background: #161611eb; color: #e1ccae; font-size: 12px;
@@ -323,6 +328,9 @@
       $('stage-label').textContent = selected === 'cab' ? 'Kolumna 2×12' : 'Studio Crunch · wzmacniacz';
       $('stage-photo').src = selected === 'cab' ? 'assets/gc_speaker_cab.jpg' : 'assets/gc_amp_head.jpg';
       $('stage-photo').alt = selected === 'cab' ? 'Drewniana kolumna gitarowa' : 'Drewniany wzmacniacz z podświetlonymi lampami';
+      const figure = $('stage-photo').parentElement;
+      if (['drive', 'delay', 'reverb'].includes(selected)) figure.dataset.effect = selected;
+      else delete figure.dataset.effect;
       const fields = selected === 'amp' ? [] : current.controls.map(slider);
       if (current.types) {
         const type = document.createElement('select');
